@@ -407,7 +407,7 @@ tr.late td{background:#fff8f7}
   }
 
   /* ---------- reports ---------- */
-  var rep = { id: null, from: '', to: '', tenant: null, year: new Date().getFullYear(), month: todayISO().slice(0, 7) };
+  var rep = { id: null, from: '', to: '', tenant: null, year: new Date().getFullYear(), month: todayISO().slice(0, 7), days: 90 };
 
   function repDefs() {
     return [
@@ -424,7 +424,8 @@ tr.late td{background:#fff8f7}
       ['r11', 'مستأجرون لم يدفعوا', 'كل مستأجر بدون أي سداد مسجل وإجمالي المستحق'],
       ['r12', 'إيراد كل وحدة', 'الوحدات مرتبة بالأعلى إيرادًا مع حالتها'],
       ['r13', 'مقارنة سنوية', 'المستحق والمحصل لكل سنة جنب بعض'],
-      ['r14', 'كشف متأخرات مستأجر', 'الأقساط المتأخرة لمستأجر واحد بعدد الأيام']
+      ['r14', 'كشف متأخرات مستأجر', 'الأقساط المتأخرة لمستأجر واحد بعدد الأيام'],
+      ['r15', 'عقود تنتهي خلال عدد أيام', 'اكتب عدد الأيام ويطلع كل العقود اللي تنتهي خلالها مع الإجمالي']
     ];
   }
 
@@ -811,6 +812,42 @@ tr.late td{background:#fff8f7}
       return;
     }
 
+    if (rep.id === 'r15') {
+      var nd = Number(rep.days) || 90;
+      var lim = new Date(t.getTime() + nd * 86400000);
+      var list15 = m.contracts.filter(function (c) {
+        if (!c.end) return false;
+        var e = new Date(c.end + 'T00:00:00');
+        return e >= t && e <= lim;
+      }).sort(function (a, b) { return a.end.localeCompare(b.end); });
+      var ctrl15 = '<div class="field"><label>عدد الأيام</label>' +
+        '<input id="r-days" type="number" min="1" max="3650" inputmode="numeric" value="' + nd + '" ' +
+        'style="font-size:22px;font-weight:800;text-align:center;padding:14px"></div>' +
+        '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">' +
+        [30, 60, 90, 180, 365].map(function (d) {
+          return '<button class="btn small ' + (d === nd ? '' : 'ghost') + '" data-days="' + d + '">' + d + ' يوم</button>';
+        }).join('') + '</div>' +
+        '<button class="btn small" id="r-apply">اعرض</button>';
+      var rowsX15 = [['المستأجر', 'الوحدة', 'تاريخ الانتهاء', 'الأيام المتبقية', 'الإيجار السنوي']];
+      var h15 = '<table><thead><tr><th>المستأجر</th><th>الوحدة</th><th>الانتهاء</th><th class="num">متبقي</th><th class="num">سنوي</th></tr></thead><tbody>';
+      list15.forEach(function (c) {
+        var dd = days(new Date(c.end + 'T00:00:00'), t);
+        rowsX15.push([c.brand, c.company, c.end, dd, c.annual]);
+        h15 += '<tr><td>' + esc(c.brand) + '</td><td style="font-size:11.5px;color:var(--muted)">' + esc(c.company) + '</td><td>' + fdate(c.end) + '</td><td class="num">' + dd + '</td><td class="num">' + money0(c.annual) + '</td></tr>';
+      });
+      h15 += '</tbody></table>';
+      if (!list15.length) h15 = '<div class="empty">مفيش عقود تنتهي خلال ' + nd + ' يوم.</div>';
+      var cnt = list15.length;
+      var val = list15.reduce(function (x, c) { return x + c.annual; }, 0);
+      rowsX15.push(['الإجمالي', cnt + ' عقد', '', '', val]);
+      repShell('عقود تنتهي خلال ' + nd + ' يوم',
+        ctrl15,
+        '<div class="kpis"><div class="kpi"><div class="l">عدد العقود</div><div class="v">' + cnt + '</div></div>' +
+        '<div class="kpi ok"><div class="l">قيمة إيجارها السنوي</div><div class="v">' + money0(val) + '</div></div></div>' + h15,
+        rowsX15, 'العقود اللي تنتهي بين اليوم و' + fdate(dISO(new Date(t.getTime() + nd * 86400000))) + '.');
+      return;
+    }
+
     renderReports();
   }
 
@@ -822,6 +859,8 @@ tr.late td{background:#fff8f7}
     if (mo) rep.month = mo.value;
     if (tn) rep.tenant = tn.value;
     if (yr) rep.year = Number(yr.value) || rep.year;
+    var dy = document.getElementById('r-days');
+    if (dy) rep.days = Number(dy.value) || rep.days;
     renderReport();
   }
 
@@ -983,7 +1022,7 @@ tr.late td{background:#fff8f7}
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-goto],[data-act],[data-rep],[data-repback],[data-pay],[data-payrow],[data-delpay],[data-delc],[data-editc],[data-close],nav.tabs button');
+    var t = e.target.closest('[data-goto],[data-act],[data-rep],[data-repback],[data-days],[data-pay],[data-payrow],[data-delpay],[data-delc],[data-editc],[data-close],nav.tabs button');
     if (!t) return;
     if (t.dataset.close !== undefined) { closeSheet(); return; }
     if (t.tagName === 'BUTTON' && t.dataset.tab) { tab = t.dataset.tab; render(); return; }
@@ -1020,6 +1059,7 @@ tr.late td{background:#fff8f7}
     }
     if (t.dataset.repback) { rep.id = null; render(); return; }
     if (t.id === 'r-apply') { applyRepControls(); return; }
+    if (t.dataset.days) { rep.days = Number(t.dataset.days) || rep.days; renderReport(); return; }
     var act = t.dataset.act;
     if (act === 'refresh') load(true);
     if (act === 'open-sheet' && sheetUrl) window.open(sheetUrl, '_blank');
