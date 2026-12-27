@@ -142,24 +142,73 @@ tr.late td{background:#fff8f7}
   function perYear(f) { return { monthly: 12, semi: 2, annual: 1 }[f] || 1; }
   function stepMonths(f) { return { monthly: 1, semi: 6, annual: 12 }[f] || 12; }
 
+  var SHEET_ID = '1viq02ewWncm8mVj_F1gu7AqpV9-rQCjahgWBdExaUzw';
+  var READ_ONLY = false;
+
+  function apiUrl(action, payload) {
+    return API_URL + '?api=' + encodeURIComponent(action) +
+      '&payload=' + encodeURIComponent(JSON.stringify(payload || {}));
+  }
+
   function api(action, payload) {
+    var url = apiUrl(action, payload);
+    return fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (txt) {
+        var d;
+        try { d = JSON.parse(txt); } catch (e) { throw new Error('bad json'); }
+        if (d && d.ok) return d.data;
+        throw new Error((d && d.error) || 'خطأ غير معروف');
+      });
+  }
+
+  /* --- قراءة احتياطية من الشيت مباشرة (لو خادم Apps Script محجوب على الشبكة) --- */
+  function gvizCell(c) {
+    if (!c) return '';
+    var v = c.v;
+    if (typeof v === 'string' && /^Date\(/.test(v)) {
+      var m = v.match(/^Date\((\d+),(\d+),(\d+)/);
+      if (m) return Number(m[1]) + '-' + pad2(Number(m[2]) + 1) + '-' + pad2(Number(m[3]));
+    }
+    return v === null || v === undefined ? '' : v;
+  }
+
+  function gvizLoad(sheetName) {
     return new Promise(function (res, rej) {
-      var cb = 'cb' + Math.random().toString(36).slice(2);
-      var url = API_URL + '?api=' + encodeURIComponent(action) +
-        '&payload=' + encodeURIComponent(JSON.stringify(payload || {})) +
-        '&callback=' + cb;
-      var done = false;
-      window[cb] = function (d) {
-        done = true;
-        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
-        if (d && d.ok) res(d.data);
-        else rej(new Error((d && d.error) || 'خطأ غير معروف'));
-      };
+      window.google = window.google || {};
+      window.google.visualization = window.google.visualization || {};
+      window.google.visualization.Query = window.google.visualization.Query || {};
+      window.google.visualization.Query.setResponse = function (r) { res(r); };
       var s = document.createElement('script');
-      s.src = url;
-      s.onerror = function () { if (!done) { delete window[cb]; rej(new Error('تعذر الاتصال بالخادم')); } };
+      s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&sheet=' +
+        encodeURIComponent(sheetName);
+      s.onerror = function () { rej(new Error('gviz ' + sheetName)); };
       document.body.appendChild(s);
-      setTimeout(function () { if (!done && window[cb]) { delete window[cb]; rej(new Error('انتهت مهلة الاتصال')); } }, 25000);
+      setTimeout(function () { rej(new Error('gviz timeout')); }, 20000);
+    });
+  }
+
+  function loadFallback() {
+    return Promise.all([gvizLoad('العقود'), gvizLoad('الأقساط'), gvizLoad('السدادات')]).then(function (rs) {
+      var rows = function (r) { return ((r.table || {}).rows || []).map(function (row) { return (row.c || []).map(gvizCell); }); };
+      var C = rows(rs[0]), I = rows(rs[1]), P = rows(rs[2]);
+      var contracts = C.filter(function (r) { return r[0] !== ''; }).map(function (r) {
+        return { no: Number(r[0]), brand: String(r[1] || ''), company: String(r[2] || ''), owner: String(r[3] || ''),
+          freq_ar: String(r[4] || 'شهري'), years: Number(r[5]) || 1, start: String(r[6] || ''), end: String(r[7] || ''),
+          annual: Number(r[8]) || 0, contract_value: Number(r[9]) || 0, status: String(r[10] || ''), note: String(r[11] || '') };
+      });
+      var installments = I.filter(function (r) { return r[0] !== ''; }).map(function (r) {
+        return { contract: Number(r[0]), seq: Number(r[1]), due: String(r[2] || ''), amount: Number(r[3]) || 0 };
+      });
+      var payments = P.filter(function (r) { return Number(r[4]) > 0; }).map(function (r) {
+        return { id: String(r[0] || ''), contract: Number(r[1]), seq: Number(r[2]), date: String(r[3] || ''),
+          amount: Number(r[4]) || 0, method: String(r[5] || ''), note: String(r[6] || '') };
+      });
+      return { contracts: contracts, installments: installments, payments: payments,
+        sheetUrl: 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit', email: '' };
     });
   }
 
@@ -186,13 +235,17 @@ tr.late td{background:#fff8f7}
 
   function load(quiet) {
     if (!quiet) setSync('جارٍ التحميل');
-    return api('data').then(function (d) {
+    var get = api('data').catch(function () {
+      READ_ONLY = true;
+      return loadFallback();
+    });
+    return get.then(function (d) {
       doc = normalize(d);
       sheetUrl = d.sheetUrl || '';
       document.getElementById('boot').classList.add('hide');
       document.getElementById('app').classList.remove('hide');
       document.getElementById('who').textContent = d.email || '';
-      setSync('محفوظ في الشيت');
+      setSync(READ_ONLY ? 'قراءة فقط (الشيت)' : 'محفوظ في الشيت');
       render();
     }).catch(function (e) {
       document.getElementById('boot').innerHTML = '<div style="padding:24px;text-align:center;color:#b3261e">تعذر تحميل البيانات<br><small>' + esc(e.message) + '</small></div>';
