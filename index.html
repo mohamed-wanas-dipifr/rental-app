@@ -417,7 +417,14 @@ tr.late td{background:#fff8f7}
       ['r4', 'كشف حساب مستأجر', 'تاريخ مستأجر واحد: مستحق، مسدد، متبقي'],
       ['r5', 'إجماليات سنوية', 'المستحق والمحصل لكل سنة ولكل شهر'],
       ['r6', 'إشغال الوحدات', 'المشغول والفاضي وقيمة إيجار كل منهما'],
-      ['r7', 'تقرير العقود', 'كل عقد: البداية والنهاية والإيجار والدورية وأقرب استحقاق']
+      ['r7', 'تقرير العقود', 'كل عقد: البداية والنهاية والإيجار والدورية وأقرب استحقاق'],
+      ['r8', 'أعمار الديون', 'المتأخرات مقسمة 0-30 / 31-60 / 61-90 / أكثر من 90 يوم'],
+      ['r9', 'التدفق المتوقع', 'المتوقع تحصيله في الشهر القادم و3 و6 و12 شهر'],
+      ['r10', 'عقود قاربت على الانتهاء', 'العقود التي تنتهي خلال 90 يوم'],
+      ['r11', 'مستأجرون لم يدفعوا', 'كل مستأجر بدون أي سداد مسجل وإجمالي المستحق'],
+      ['r12', 'إيراد كل وحدة', 'الوحدات مرتبة بالأعلى إيرادًا مع حالتها'],
+      ['r13', 'مقارنة سنوية', 'المستحق والمحصل لكل سنة جنب بعض'],
+      ['r14', 'كشف متأخرات مستأجر', 'الأقساط المتأخرة لمستأجر واحد بعدد الأيام']
     ];
   }
 
@@ -637,6 +644,173 @@ tr.late td{background:#fff8f7}
       repShell('تقرير العقود', '<div class="hint">' + m.contracts.length + ' عقد</div>', h7, rowsX7, 'إجمالي الإيجار السنوي: ' + money0(m.annualTotal));
       return;
     }
+    if (rep.id === 'r8') {
+      var buckets = [
+        { k: '0-30 يوم', min: 0, max: 30, n: 0, amt: 0 },
+        { k: '31-60 يوم', min: 31, max: 60, n: 0, amt: 0 },
+        { k: '61-90 يوم', min: 61, max: 90, n: 0, amt: 0 },
+        { k: 'أكثر من 90 يوم', min: 91, max: 1e9, n: 0, amt: 0 }
+      ];
+      var tot8 = 0;
+      m.all.forEach(function (r) {
+        if (r.st === 'paid' || r.due >= t) return;
+        var d = days(t, r.due), rem = Math.max(0, r.i.amount - r.paid);
+        if (rem <= 0.5) return;
+        tot8 += rem;
+        for (var i = 0; i < buckets.length; i++) {
+          if (d >= buckets[i].min && d <= buckets[i].max) { buckets[i].n++; buckets[i].amt += rem; break; }
+        }
+      });
+      var rowsX8 = [['الشريحة', 'عدد الأقساط', 'المبلغ', 'النسبة']];
+      var h8 = '<table><thead><tr><th>الشريحة</th><th class="num">أقساط</th><th class="num">المبلغ</th><th class="num">%</th></tr></thead><tbody>';
+      buckets.forEach(function (b) {
+        var pct = tot8 ? Math.round(b.amt / tot8 * 100) : 0;
+        rowsX8.push([b.k, b.n, b.amt, pct + '%']);
+        h8 += '<tr><td>' + b.k + '</td><td class="num">' + b.n + '</td><td class="num">' + money(b.amt) + '</td><td class="num">' + pct + '%</td></tr>';
+      });
+      h8 += '</tbody></table>';
+      rowsX8.push(['الإجمالي', '', tot8, '100%']);
+      repShell('أعمار الديون حتى ' + fdate(todayISO()), '<div class="hint">الأقساط المتأخرة غير المسددة موزعة على شرائح عمر الدين.</div>', h8, rowsX8, 'إجمالي المتأخرات: ' + money(tot8));
+      return;
+    }
+
+    if (rep.id === 'r9') {
+      var windows = [
+        { k: 'الشهر القادم (30 يوم)', days: 30 },
+        { k: '3 شهور', days: 90 },
+        { k: '6 شهور', days: 180 },
+        { k: '12 شهر', days: 365 }
+      ];
+      var rowsX9 = [['الفترة', 'عدد الأقساط', 'المبلغ المتوقع']];
+      var h9 = '<table><thead><tr><th>الفترة</th><th class="num">أقساط</th><th class="num">المتوقع</th></tr></thead><tbody>';
+      windows.forEach(function (w) {
+        var lim = new Date(t.getTime() + w.days * 86400000);
+        var list = m.all.filter(function (r) { return r.st !== 'paid' && r.due >= t && r.due <= lim; });
+        var amt = list.reduce(function (x, r) { return x + Math.max(0, r.i.amount - r.paid); }, 0);
+        rowsX9.push([w.k, list.length, amt]);
+        h9 += '<tr><td>' + w.k + '</td><td class="num">' + list.length + '</td><td class="num">' + money(amt) + '</td></tr>';
+      });
+      h9 += '</tbody></table>';
+      var h9b = '<table style="margin-top:12px"><thead><tr><th>الشهر</th><th class="num">المتوقع</th></tr></thead><tbody>';
+      for (var mm = 1; mm <= 12; mm++) {
+        var d0 = new Date(t.getFullYear(), t.getMonth() + mm, 1);
+        var key = d0.getFullYear() + '-' + pad2(d0.getMonth() + 1);
+        var amt2 = m.all.filter(function (r) { return r.st !== 'paid' && r.i.due.slice(0, 7) === key; })
+          .reduce(function (x, r) { return x + Math.max(0, r.i.amount - r.paid); }, 0);
+        rowsX9.push([key, '', amt2]);
+        h9b += '<tr><td>' + key + '</td><td class="num">' + money(amt2) + '</td></tr>';
+      }
+      h9b += '</tbody></table>';
+      repShell('التدفق المتوقع', '<div class="hint">الأقساط غير المسددة المستحقة في المستقبل.</div>', h9 + h9b, rowsX9, '');
+      return;
+    }
+
+    if (rep.id === 'r10') {
+      var lim10 = new Date(t.getTime() + 90 * 86400000);
+      var list10 = m.contracts.filter(function (c) {
+        if (!c.end) return false;
+        var e = new Date(c.end + 'T00:00:00');
+        return e >= t && e <= lim10;
+      }).sort(function (a, b) { return a.end.localeCompare(b.end); });
+      var rowsX10 = [['المستأجر', 'الشركة', 'تاريخ الانتهاء', 'الأيام المتبقية', 'الإيجار السنوي']];
+      var h10 = '<table><thead><tr><th>المستأجر</th><th>الانتهاء</th><th class="num">متبقي</th><th class="num">سنوي</th></tr></thead><tbody>';
+      list10.forEach(function (c) {
+        var dd = days(new Date(c.end + 'T00:00:00'), t);
+        rowsX10.push([c.brand, c.company, c.end, dd, c.annual]);
+        h10 += '<tr><td>' + esc(c.brand) + '</td><td>' + fdate(c.end) + '</td><td class="num">' + dd + ' يوم</td><td class="num">' + money0(c.annual) + '</td></tr>';
+      });
+      h10 += '</tbody></table>';
+      if (!list10.length) h10 = '<div class="empty">مفيش عقود تنتهي خلال 90 يوم.</div>';
+      repShell('عقود تنتهي خلال 90 يوم', '<div class="hint">' + list10.length + ' عقد</div>', h10, rowsX10,
+        'إجمالي إيجارها السنوي: ' + money0(list10.reduce(function (x, c) { return x + c.annual; }, 0)));
+      return;
+    }
+
+    if (rep.id === 'r11') {
+      var paidSet = {};
+      doc.payments.forEach(function (p) { paidSet[p.contract] = (paidSet[p.contract] || 0) + p.amount; });
+      var list11 = m.contracts.filter(function (c) { return !(paidSet[c.no] > 0.5); });
+      var rowsX11 = [['المستأجر', 'الشركة', 'إجمالي المستحق', 'المتأخر', 'الإيجار السنوي']];
+      var h11 = '<table><thead><tr><th>المستأجر</th><th class="num">المستحق</th><th class="num">المتأخر</th></tr></thead><tbody>';
+      list11.forEach(function (c) {
+        var rec = m.byNo[c.no];
+        rowsX11.push([c.brand, c.company, rec.total, rec.late, c.annual]);
+        h11 += '<tr><td>' + esc(c.brand) + '</td><td class="num">' + money0(rec.total) + '</td><td class="num" style="color:' + (rec.late > 0 ? 'var(--bad)' : 'inherit') + '">' + money0(rec.late) + '</td></tr>';
+      });
+      h11 += '</tbody></table>';
+      if (!list11.length) h11 = '<div class="empty">كل المستأجرين عندهم سداد مسجل.</div>';
+      repShell('مستأجرون بدون أي سداد', '<div class="hint">' + list11.length + ' مستأجر</div>', h11, rowsX11,
+        'إجمالي المستحق عليهم: ' + money0(list11.reduce(function (x, c) { return x + m.byNo[c.no].total; }, 0)));
+      return;
+    }
+
+    if (rep.id === 'r12') {
+      var rowsX12 = [['الوحدة', 'المستأجر', 'الحالة', 'الإيجار السنوي', 'المسدد', 'المتبقي']];
+      var list12 = m.contracts.slice().sort(function (a, b) { return b.annual - a.annual; });
+      var h12 = '<table><thead><tr><th>الوحدة</th><th>الحالة</th><th class="num">سنوي</th></tr></thead><tbody>';
+      list12.forEach(function (c) {
+        var rec = m.byNo[c.no];
+        var st = new Date(c.start + 'T00:00:00') > t ? 'لم يبدأ' : (c.end && new Date(c.end + 'T00:00:00') < t ? 'فاضية' : 'مشغولة');
+        rowsX12.push([c.brand, c.company, st, c.annual, rec.paid, rec.remaining]);
+        h12 += '<tr><td>' + esc(c.brand) + '</td><td>' + st + '</td><td class="num">' + money0(c.annual) + '</td></tr>';
+      });
+      h12 += '</tbody></table>';
+      repShell('إيراد كل وحدة', '<div class="hint">مرتبة بالأعلى إيرادًا.</div>', h12, rowsX12, 'الإجمالي السنوي: ' + money0(m.annualTotal));
+      return;
+    }
+
+    if (rep.id === 'r13') {
+      var yrs = {};
+      m.all.forEach(function (r) {
+        var y = r.i.due.slice(0, 4);
+        if (!y) return;
+        yrs[y] = yrs[y] || { due: 0, paid: 0 };
+        yrs[y].due += r.i.amount;
+      });
+      doc.payments.forEach(function (p) {
+        var y = (p.date || '').slice(0, 4);
+        if (!y) return;
+        yrs[y] = yrs[y] || { due: 0, paid: 0 };
+        yrs[y].paid += p.amount;
+      });
+      var keys13 = Object.keys(yrs).sort();
+      var rowsX13 = [['السنة', 'المستحق', 'المحصل', 'الفرق', 'نسبة التحصيل']];
+      var h13 = '<table><thead><tr><th>السنة</th><th class="num">المستحق</th><th class="num">المحصل</th><th class="num">%</th></tr></thead><tbody>';
+      keys13.forEach(function (y) {
+        var pct = yrs[y].due ? Math.round(yrs[y].paid / yrs[y].due * 100) : 0;
+        rowsX13.push([y, yrs[y].due, yrs[y].paid, yrs[y].due - yrs[y].paid, pct + '%']);
+        h13 += '<tr><td>' + y + '</td><td class="num">' + money0(yrs[y].due) + '</td><td class="num">' + money0(yrs[y].paid) + '</td><td class="num">' + pct + '%</td></tr>';
+      });
+      h13 += '</tbody></table>';
+      repShell('مقارنة سنوية', '<div class="hint">المستحق والمحصل لكل سنة.</div>', h13, rowsX13, '');
+      return;
+    }
+
+    if (rep.id === 'r14') {
+      var opts14 = doc.contracts.slice().sort(function (a, b) { return a.no - b.no; }).map(function (c) {
+        return '<option value="' + c.no + '"' + (String(c.no) === String(rep.tenant) ? ' selected' : '') + '>' + esc(c.brand) + ' — ' + esc(c.company) + '</option>';
+      }).join('');
+      var ctrl14 = '<div class="field"><label>المستأجر</label><select id="r-tenant">' + opts14 + '</select></div><button class="btn small" id="r-apply">تحديث التقرير</button>';
+      var c14 = doc.contracts.filter(function (x) { return String(x.no) === String(rep.tenant); })[0];
+      if (!c14 && doc.contracts.length) { c14 = doc.contracts[0]; rep.tenant = c14.no; }
+      var rowsX14 = [['القسط', 'تاريخ الاستحقاق', 'المبلغ', 'المسدد', 'المتأخر', 'أيام التأخير']];
+      var h14 = '', tot14 = 0;
+      if (c14) {
+        var late14 = m.byNo[c14.no].rows.filter(function (r) { return r.st !== 'paid' && r.due < t; });
+        h14 = '<table><thead><tr><th>#</th><th>الاستحقاق</th><th class="num">المتأخر</th><th>أيام</th></tr></thead><tbody>';
+        late14.forEach(function (r) {
+          var rem = Math.max(0, r.i.amount - r.paid);
+          tot14 += rem;
+          rowsX14.push([r.i.seq, r.i.due, r.i.amount, r.paid, rem, days(t, r.due)]);
+          h14 += '<tr class="late"><td>' + r.i.seq + '</td><td>' + fdate(r.i.due) + '</td><td class="num">' + money(rem) + '</td><td>' + days(t, r.due) + '</td></tr>';
+        });
+        h14 += '</tbody></table>';
+        if (!late14.length) h14 = '<div class="empty">مفيش أقساط متأخرة على المستأجر ده.</div>';
+      }
+      repShell('كشف متأخرات: ' + (c14 ? c14.brand : '—'), ctrl14, h14, rowsX14, 'إجمالي المتأخر: ' + money(tot14));
+      return;
+    }
+
     renderReports();
   }
 
