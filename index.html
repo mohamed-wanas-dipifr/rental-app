@@ -76,23 +76,6 @@ tr.late td{background:#fff8f7}
 .btn.danger{background:#fdeceb;color:var(--bad)}
 .btn.ok{background:var(--ok)}
 .footer-note{text-align:center;color:var(--muted);font-size:11.5px;padding:14px 0 4px}
-#receipt{position:fixed;inset:0;z-index:60;background:rgba(10,20,28,.55);display:none;overflow:auto;padding:16px}
-#receipt.show{display:block}
-#receipt .rcp{background:#fff;max-width:460px;margin:10px auto;border-radius:14px;padding:18px;font-size:13.5px;color:#12212e}
-#receipt h2{margin:0 0 4px;font-size:18px;text-align:center;color:#0f5b4e}
-#receipt .sub{text-align:center;color:#6b7a89;font-size:11.5px;margin-bottom:12px}
-#receipt .no{display:flex;justify-content:space-between;font-weight:800;border-bottom:2px solid #0f5b4e;padding-bottom:8px;margin-bottom:10px}
-#receipt table{width:100%;font-size:13px}
-#receipt td{padding:7px 4px;border-bottom:1px dashed #dbe3ea}
-#receipt td:first-child{color:#6b7a89;width:42%}
-#receipt td:last-child{font-weight:700;text-align:left}
-#receipt .tot{background:#eef4f2;border-radius:10px;padding:10px;margin-top:12px;font-size:15px;font-weight:800;display:flex;justify-content:space-between}
-#receipt .acts{display:flex;gap:8px;margin-top:14px}
-@media print{
-  body.printing #receipt{position:static;background:#fff;padding:0;display:block}
-  body.printing #receipt .acts{display:none}
-  body.printing header.top,body.printing nav.tabs,body.printing main,body.printing #sheet{display:none!important}
-}
 @media print{header.top,nav.tabs,.noprint{display:none!important}body{background:#fff;padding:0}main{max-width:none;padding:0}.card{box-shadow:none;border:1px solid #ddd;page-break-inside:avoid}}
 </style>
 </head>
@@ -119,7 +102,6 @@ tr.late td{background:#fff8f7}
 </div>
 
 <div id="sheet"></div>
-<div id="receipt"></div>
 
 <script>
 (function () {
@@ -223,7 +205,8 @@ tr.late td{background:#fff8f7}
       });
       var payments = P.filter(function (r) { return Number(r[4]) > 0; }).map(function (r) {
         return { id: String(r[0] || ''), contract: Number(r[1]), seq: Number(r[2]), date: String(r[3] || ''),
-          amount: Number(r[4]) || 0, method: String(r[5] || ''), note: String(r[6] || '') };
+          amount: Number(r[4]) || 0, method: String(r[5] || ''), note: String(r[6] || ''),
+          receipt: String(r[7] || ''), ref: String(r[8] || ''), receiptIssued: String(r[9] || '') };
       });
       return { contracts: contracts, installments: installments, payments: payments,
         sheetUrl: 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit', email: '' };
@@ -420,8 +403,10 @@ tr.late td{background:#fff8f7}
       var items = months[k].items.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); }).map(function (p) {
         var c = doc.contracts.filter(function (x) { return x.no === p.contract; })[0];
         return '<div class="row"><div><div class="t1">' + esc(c ? c.brand : 'عقد ' + p.contract) + ' — قسط ' + p.seq + '</div>' +
-          '<div class="t2">' + fdate(p.date) + (p.method ? ' · ' + esc(p.method) : '') + (p.receipt ? ' · سند ' + p.receipt : '') + (p.ref ? ' · مرجع ' + esc(p.ref) : '') + (p.note ? ' · ' + esc(p.note) : '') + '</div></div>' +
-          '<div style="display:flex;align-items:center;gap:8px">' + (p.receipt ? '<button class="btn small ghost" data-rcp="' + esc(p.id) + '">سند</button>' : '') + '<span class="amt">' + money(p.amount) + '</span>' +
+          '<div class="t2">' + fdate(p.date) + (p.method ? ' · ' + esc(p.method) : '') + (p.ref ? ' · مرجع ' + esc(p.ref) : '') +
+          ' · ' + (p.receiptIssued === 'نعم' ? 'سند منصة: نعم' + (p.receipt ? ' (' + esc(p.receipt) + ')' : '') : 'سند منصة: لا') +
+          (p.note ? ' · ' + esc(p.note) : '') + '</div></div>' +
+          '<div style="display:flex;align-items:center;gap:8px">' + '<span class="amt">' + money(p.amount) + '</span>' +
           '<button class="btn small danger" data-delpay="' + esc(p.id) + '">حذف</button></div></div>';
       }).join('');
       return '<div class="card"><h3>' + k + ' <span class="tag ok">' + money0(months[k].total) + '</span></h3>' + items + '</div>';
@@ -558,7 +543,7 @@ tr.late td{background:#fff8f7}
       var ctrl3 = '<div class="field"><label>الشهر</label><input id="r-month" type="month" value="' + rep.month + '"></div><button class="btn small" id="r-apply">تحديث التقرير</button>';
       var pays = doc.payments.filter(function (p) { return (p.date || '').slice(0, 7) === rep.month; })
         .sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
-      var rowsX3 = [['التاريخ', 'المستأجر', 'القسط', 'المبلغ', 'الإجمالي الجاري']];
+      var rowsX3 = [['التاريخ', 'المستأجر', 'القسط', 'المبلغ', 'الإجمالي الجاري', 'طريقة الدفع', 'سند المنصة', 'رقم السند']];
       var h3 = '<table><thead><tr><th>التاريخ</th><th>المستأجر</th><th class="num">المبلغ</th><th class="num">جاري</th></tr></thead><tbody>';
       var run = 0;
       var per = {};
@@ -566,8 +551,8 @@ tr.late td{background:#fff8f7}
         var c = doc.contracts.filter(function (x) { return x.no === p.contract; })[0] || { brand: '—' };
         run += p.amount;
         per[c.brand] = (per[c.brand] || 0) + p.amount;
-        rowsX3.push([p.date, c.brand, p.seq, p.amount, run]);
-        h3 += '<tr><td>' + fdate(p.date) + '</td><td>' + esc(c.brand) + ' <span class="tag mut">قسط ' + p.seq + '</span></td><td class="num">' + money(p.amount) + '</td><td class="num">' + money(run) + '</td></tr>';
+        rowsX3.push([p.date, c.brand, p.seq, p.amount, run, p.method || '', p.receiptIssued || '', p.receipt || '']);
+        h3 += '<tr><td>' + fdate(p.date) + '</td><td>' + esc(c.brand) + ' <span class="tag mut">قسط ' + p.seq + '</span>' + (p.receiptIssued === 'نعم' ? '<div style="font-size:11px;color:var(--muted)">سند منصة' + (p.receipt ? ' · ' + esc(p.receipt) : '') + '</div>' : '') + '</td><td class="num">' + money(p.amount) + '</td><td class="num">' + money(run) + '</td></tr>';
       });
       h3 += '</tbody></table>';
       if (!pays.length) h3 = '<div class="empty">مفيش تحصيلات في الشهر ده.</div>';
@@ -583,7 +568,9 @@ tr.late td{background:#fff8f7}
       var ctrl4 = '<div class="field"><label>المستأجر</label><select id="r-tenant">' + opts + '</select></div><button class="btn small" id="r-apply">تحديث التقرير</button>';
       var c4 = doc.contracts.filter(function (x) { return String(x.no) === String(rep.tenant); })[0];
       if (!c4 && doc.contracts.length) { c4 = doc.contracts[0]; rep.tenant = c4.no; }
-      var h4 = '', rowsX4 = [['القسط', 'الاستحقاق', 'المبلغ', 'المسدد', 'المتبقي', 'الحالة']];
+      var payByKey4 = {};
+      doc.payments.forEach(function (p) { payByKey4[p.contract + ':' + p.seq] = p; });
+      var h4 = '', rowsX4 = [['القسط', 'الاستحقاق', 'المبلغ', 'المسدد', 'المتبقي', 'الحالة', 'سند المنصة', 'رقم السند']];
       if (c4) {
         var rec4 = m.byNo[c4.no];
         var tot4 = 0, paid4 = 0, rem4 = 0, late4 = 0;
@@ -593,8 +580,9 @@ tr.late td{background:#fff8f7}
           tot4 += r.i.amount; paid4 += Math.min(r.paid, r.i.amount); rem4 += rem;
           if (r.st === 'late') late4 += rem;
           var stt = r.st === 'paid' ? 'مسدد' : r.st === 'late' ? 'متأخر' : r.st === 'partial' ? 'جزئي' : 'غير مسدد';
-          rowsX4.push([r.i.seq, r.i.due, r.i.amount, r.paid, rem, stt]);
-          h4 += '<tr class="' + (r.st === 'paid' ? 'paid' : r.st === 'late' ? 'late' : '') + '"><td>' + r.i.seq + '</td><td>' + fdate(r.i.due) + '</td><td class="num">' + money(r.i.amount) + '</td><td class="num">' + money(r.paid) + '</td><td class="num">' + money(rem) + '</td></tr>';
+          var p4 = payByKey4[r.i.contract + ':' + r.i.seq] || {};
+          rowsX4.push([r.i.seq, r.i.due, r.i.amount, r.paid, rem, stt, p4.receiptIssued || '', p4.receipt || '']);
+          h4 += '<tr class="' + (r.st === 'paid' ? 'paid' : r.st === 'late' ? 'late' : '') + '"><td>' + r.i.seq + '</td><td>' + fdate(r.i.due) + '</td><td class="num">' + money(r.i.amount) + '</td><td class="num">' + money(r.paid) + '</td><td class="num">' + money(rem) + '</td><td>' + (p4.receiptIssued === 'نعم' ? 'نعم' + (p4.receipt ? ' · ' + esc(p4.receipt) : '') : (p4.receiptIssued ? 'لا' : '—')) + '</td></tr>';
         });
         h4 += '</tbody></table>';
         rowsX4.push(['الإجمالي', '', tot4, paid4, rem4, '']);
@@ -885,8 +873,8 @@ tr.late td{background:#fff8f7}
         '<div class="field"><label>المستأجر</label><select id="r-unpaid-tenant">' + opts16 + '</select></div>' +
         '<button class="btn small" id="r-apply">تحديث التقرير</button>';
 
-      var methodByKey = {};
-      doc.payments.forEach(function (p) { methodByKey[p.contract + ':' + p.seq] = p.method || ''; });
+      var payByKey = {};
+      doc.payments.forEach(function (p) { payByKey[p.contract + ':' + p.seq] = p; });
 
       var list16 = m.all.filter(function (r) {
         var rem = r.i.amount - r.paid;
@@ -900,10 +888,11 @@ tr.late td{background:#fff8f7}
       }).sort(function (a, b) { return b.late - a.late; });
 
       var tot16 = list16.reduce(function (x, o) { return x + o.rem; }, 0);
-      var rowsX16 = [['المستأجر', 'الوحدة', 'تاريخ الاستحقاق', 'المطلوب', 'المسدد', 'المتبقي', 'أيام التأخير', 'طريقة الدفع']];
+      var rowsX16 = [['المستأجر', 'الوحدة', 'تاريخ الاستحقاق', 'المطلوب', 'المسدد', 'المتبقي', 'أيام التأخير', 'طريقة الدفع', 'سند المنصة', 'رقم السند']];
       var h16 = '<table><thead><tr><th>المستأجر</th><th>الاستحقاق</th><th class="num">المتبقي</th><th class="num">تأخير</th></tr></thead><tbody>';
       list16.forEach(function (o) {
-        rowsX16.push([o.c.company || o.c.brand, o.c.brand, o.r.i.due, o.r.i.amount, o.r.paid, o.rem, o.late > 0 ? o.late : 0, methodByKey[o.r.i.contract + ':' + o.r.i.seq] || '']);
+        var pp = payByKey[o.r.i.contract + ':' + o.r.i.seq] || {};
+        rowsX16.push([o.c.company || o.c.brand, o.c.brand, o.r.i.due, o.r.i.amount, o.r.paid, o.rem, o.late > 0 ? o.late : 0, pp.method || '', pp.receiptIssued || '', pp.receipt || '']);
         h16 += '<tr class="' + (o.late > 0 ? 'late' : '') + '"><td>' + esc(o.c.brand) + '<div style="font-size:11px;color:var(--muted)">قسط ' + o.r.i.seq + ' · ' + fdate(o.r.i.due) + (o.r.paid > 0 ? ' · مدفوع ' + money(o.r.paid) : '') + '</div></td>' +
           '<td>' + fdate(o.r.i.due) + '</td><td class="num">' + money(o.rem) + '</td><td class="num">' + (o.late > 0 ? o.late + ' يوم' : '—') + '</td></tr>';
       });
@@ -995,7 +984,9 @@ tr.late td{background:#fff8f7}
       '<div class="field"><label>التاريخ</label><input id="p-date" type="date" value="' + todayISO() + '"></div></div>' +
       '<div class="two"><div class="field"><label>طريقة الدفع</label><select id="p-method"><option>تحويل بنكي</option><option>منصة</option><option>نقدي</option></select></div>' +
       '<div class="field"><label>رقم المرجع (اختياري)</label><input id="p-ref" placeholder="رقم التحويل أو الإشعار"></div></div>' +
-      '<div class="field"><label>ملاحظة (اختياري)</label><input id="p-note" placeholder="رقم الإيصال أو أي تفصيل"></div>' +
+      '<div class="two"><div class="field"><label>تم إصدار سند القبض على المنصة؟</label><select id="p-issued"><option>نعم</option><option>لا</option></select></div>' +
+      '<div class="field"><label>رقم سند القبض (اختياري)</label><input id="p-receiptno" placeholder="رقم السند من المنصة"></div></div>' +
+      '<div class="field"><label>ملاحظة (اختياري)</label><input id="p-note" placeholder="أي تفصيل إضافي"></div>' +
       '<button class="btn" id="p-save">حفظ السداد</button>');
 
     function fillSeqs() {
@@ -1029,53 +1020,14 @@ tr.late td{background:#fff8f7}
         contract: cno, seq: sq, date: document.getElementById('p-date').value || todayISO(),
         amount: amt, method: document.getElementById('p-method').value,
         note: document.getElementById('p-note').value.trim(),
-        ref: (document.getElementById('p-ref') || {}).value || ''
+        ref: (document.getElementById('p-ref') || {}).value || '',
+        receiptIssued: document.getElementById('p-issued').value,
+        receiptNo: document.getElementById('p-receiptno').value.trim()
       };
-      api('pay', payLoad).then(function (res) {
-        busy = false; closeSheet();
-        return load(true).then(function () {
-          payLoad.id = (res && res.id) || '';
-          payLoad.receipt = (res && res.receipt) || 0;
-          showReceipt(payLoad);
-        });
+      api('pay', payLoad).then(function () {
+        busy = false; closeSheet(); setSync('تم حفظ السداد');
+        return load(true);
       }).catch(function (e) { busy = false; setSync('تعذر الحفظ', true); alert('تعذر الحفظ: ' + e.message); });
-    });
-  }
-
-  function showReceipt(p) {
-    var c = doc.contracts.filter(function (x) { return x.no === p.contract; })[0] || { brand: '—', company: '' };
-    var m = compute();
-    var key = p.contract + ':' + p.seq;
-    var paid = m.paidMap[key] || 0;
-    var inst = doc.installments.filter(function (i) { return i.contract === p.contract && i.seq === p.seq; })[0] || { amount: p.amount, due: p.date };
-    var remaining = Math.max(0, inst.amount - paid);
-    document.getElementById('receipt').innerHTML =
-      '<div class="rcp">' +
-      '<h2>سند قبض</h2>' +
-      '<div class="sub">إيجاراتي — عقود الإيجار والتحصيل</div>' +
-      '<div class="no"><span>رقم السند: ' + (p.receipt || '—') + '</span><span>' + fdate(p.date) + '</span></div>' +
-      '<table>' +
-      '<tr><td>المستأجر</td><td>' + esc(c.company || c.brand) + '</td></tr>' +
-      '<tr><td>الوحدة / النشاط</td><td>' + esc(c.brand) + '</td></tr>' +
-      '<tr><td>القسط</td><td>' + p.seq + ' — استحقاق ' + fdate(inst.due) + '</td></tr>' +
-      '<tr><td>طريقة الدفع</td><td>' + esc(p.method || '—') + '</td></tr>' +
-      (p.ref ? '<tr><td>رقم المرجع</td><td>' + esc(p.ref) + '</td></tr>' : '') +
-      (p.note ? '<tr><td>ملاحظة</td><td>' + esc(p.note) + '</td></tr>' : '') +
-      '<tr><td>المتبقي على القسط</td><td>' + money(remaining) + '</td></tr>' +
-      '</table>' +
-      '<div class="tot"><span>المبلغ المقبوض</span><span>' + money(p.amount) + '</span></div>' +
-      '<div class="acts"><button class="btn small" id="rcpPrint">طباعة / PDF</button>' +
-      '<button class="btn small ghost" id="rcpClose">إغلاق</button></div>' +
-      '</div>';
-    document.getElementById('receipt').classList.add('show');
-    document.getElementById('rcpPrint').addEventListener('click', function () {
-      document.body.classList.add('printing');
-      window.print();
-      setTimeout(function () { document.body.classList.remove('printing'); }, 500);
-    });
-    document.getElementById('rcpClose').addEventListener('click', function () {
-      document.getElementById('receipt').classList.remove('show');
-      document.getElementById('receipt').innerHTML = '';
     });
   }
 
@@ -1216,11 +1168,6 @@ tr.late td{background:#fff8f7}
       busy = true; setSync('جارٍ الحفظ…');
       api('delc', { no: n }).then(function () { busy = false; closeSheet(); return load(true); })
         .catch(function (e) { busy = false; setSync('تعذر الحذف', true); alert(e.message); });
-      return;
-    }
-    if (t.dataset.rcp) {
-      var pp = doc.payments.filter(function (x) { return String(x.id) === String(t.dataset.rcp); })[0];
-      if (pp) showReceipt(pp);
       return;
     }
     if (t.dataset.delpay) {
