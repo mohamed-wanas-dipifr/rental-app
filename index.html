@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5b4e">
+<title>إيجاراتي</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#12212e;--muted:#6b7a89;--line:#e3e8ee;--brand:#0f5b4e;--brand-2:#12806c;--ok:#1f7a4d;--warn:#b8860b;--bad:#b3261e;--shadow:0 1px 2px rgba(16,32,48,.06),0 6px 18px rgba(16,32,48,.06);--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;direction:rtl;padding-bottom:76px}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px}
+.hide{display:none!important}
+.loading{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);font-size:14px}
+.spin{width:28px;height:28px;border:3px solid #d9e2e8;border-top-color:var(--brand-2);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding:14px 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+header.top .t{font-size:17px;font-weight:700}
+header.top .s{font-size:11.5px;opacity:.85}
+.sync{font-size:11.5px;background:rgba(255,255,255,.16);padding:5px 9px;border-radius:20px;white-space:nowrap}
+.sync.bad{background:#7d1d18}
+main{padding:14px 14px 20px;max-width:820px;margin:0 auto}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 2px 8px;box-shadow:0 -2px 12px rgba(16,32,48,.06)}
+nav.tabs button{background:none;border:0;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 6px;flex:1;border-radius:10px}
+nav.tabs button .ic{font-size:19px;line-height:1}
+nav.tabs button.on{color:var(--brand);font-weight:700;background:#eef4f2}
+.card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);margin-bottom:12px;border:1px solid #eef1f4}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+.card h3 .more{font-size:12px;color:var(--brand-2);font-weight:600;background:none;border:0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border-radius:var(--r);padding:12px;box-shadow:var(--shadow);border:1px solid #eef1f4}
+.kpi .l{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.kpi .v{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.kpi.bad .v{color:var(--bad)}.kpi.ok .v{color:var(--ok)}.kpi.warn .v{color:var(--warn)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .t1{font-weight:600;font-size:14px}
+.row .t2{font-size:12px;color:var(--muted)}
+.row .amt{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700}
+.tag.ok{background:#e7f4ec;color:var(--ok)}
+.tag.bad{background:#fdeceb;color:var(--bad)}
+.tag.warn{background:#fdf4e0;color:var(--warn)}
+.tag.info{background:#e9f1f8;color:#1f5f8b}
+.tag.mut{background:#eef1f4;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:13.5px}
+.search{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:12px}
+.cc{background:#fff;border-radius:var(--r);padding:13px;box-shadow:var(--shadow);margin-bottom:10px;border:1px solid #eef1f4;cursor:pointer}
+.cc .h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.cc .n{font-weight:800;font-size:15px}
+.cc .u{font-size:12px;color:var(--muted);margin-top:2px}
+.cc .g{display:flex;justify-content:space-between;margin-top:10px;font-size:12.5px;color:var(--muted);gap:8px}
+.bar{height:6px;background:#eef1f4;border-radius:6px;overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;background:var(--brand-2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:600;font-size:11.5px;background:#fafbfc}
+td.num,th.num{text-align:left;font-variant-numeric:tabular-nums}
+tr.paid td{color:var(--muted)}
+tr.late td{background:#fff8f7}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(10,20,28,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet .inner{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px 22px;max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.sheet .x{background:#eef1f4;border:0;border-radius:50%;width:30px;height:30px;font-size:16px;line-height:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;background:#eef4f2;color:var(--brand);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700;margin:0 0 8px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfcfd;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:11px;padding:12px 16px;background:var(--brand);color:#fff;font-weight:600;width:100%}
+.btn.ghost{background:#eef3f2;color:var(--brand)}
+.btn.small{width:auto;padding:8px 12px;font-size:13.5px;border-radius:9px}
+.btn.danger{background:#fdeceb;color:var(--bad)}
+.btn.ok{background:var(--ok)}
+.footer-note{text-align:center;color:var(--muted);font-size:11.5px;padding:14px 0 4px}
+@media print{header.top,nav.tabs,.noprint{display:none!important}body{background:#fff;padding:0}main{max-width:none;padding:0}.card{box-shadow:none;border:1px solid #ddd;page-break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div id="boot" class="loading"><div class="spin"></div><div>جارٍ تحميل بياناتك…</div></div>
+
+<div id="app" class="hide">
+  <header class="top">
+    <div>
+      <div class="t">إيجاراتي</div>
+      <div class="s" id="who">—</div>
+    </div>
+    <div class="sync" id="sync">—</div>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs">
+    <button data-tab="home" class="on"><span class="ic">🏠</span>الرئيسية</button>
+    <button data-tab="contracts"><span class="ic">📄</span>العقود</button>
+    <button data-tab="arrears"><span class="ic">⏰</span>المتأخرات</button>
+    <button data-tab="pay"><span class="ic">💰</span>التحصيل</button>
+    <button data-tab="reports"><span class="ic">📊</span>تقارير</button>
+  </nav>
+</div>
+
+<div id="sheet"></div>
+
+<script>
+(function () {
+  'use strict';
+  var doc = null, sheetUrl = '', tab = 'home', searchQ = '', busy = false;
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxnYyelLaX2VoggN65J8NqRX06QezpIMKtDDmk8GBxRaZVCypOS2e7cQwmeZ7Gu06fkuQ/exec';
+
+
+  var nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+  var nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+  function money(n) { return nf.format(Math.round((Number(n) || 0) * 100) / 100) + ' ر.س'; }
+  function money0(n) { return nf0.format(Math.round(Number(n) || 0)) + ' ر.س'; }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function fdate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso + 'T00:00:00');
+    if (isNaN(d.getTime())) return iso;
+    return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function dISO(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function today() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function todayISO() { return dISO(today()); }
+  function addMonths(d, m) {
+    var y = d.getFullYear() + Math.floor((d.getMonth() + m) / 12);
+    var mo = ((d.getMonth() + m) % 12 + 12) % 12;
+    var day = Math.min(d.getDate(), new Date(y, mo + 1, 0).getDate());
+    return new Date(y, mo, day);
+  }
+  function days(a, b) { return Math.round((a - b) / 86400000); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  var FREQ = { 'شهري': 'monthly', 'نصف سنوي': 'semi', 'سنوي': 'annual' };
+  function freqKey(ar) { return FREQ[ar] || 'monthly'; }
+  function freqAr(f) { return { monthly: 'شهري', semi: 'نصف سنوي', annual: 'سنوي' }[f] || f; }
+  function perYear(f) { return { monthly: 12, semi: 2, annual: 1 }[f] || 1; }
+  function stepMonths(f) { return { monthly: 1, semi: 6, annual: 12 }[f] || 12; }
+
+  function api(action, payload) {
+    return new Promise(function (res, rej) {
+      var cb = 'cb' + Math.random().toString(36).slice(2);
+      var url = API_URL + '?api=' + encodeURIComponent(action) +
+        '&payload=' + encodeURIComponent(JSON.stringify(payload || {})) +
+        '&callback=' + cb;
+      var done = false;
+      window[cb] = function (d) {
+        done = true;
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (d && d.ok) res(d.data);
+        else rej(new Error((d && d.error) || 'خطأ غير معروف'));
+      };
+      var s = document.createElement('script');
+      s.src = url;
+      s.onerror = function () { if (!done) { delete window[cb]; rej(new Error('تعذر الاتصال بالخادم')); } };
+      document.body.appendChild(s);
+      setTimeout(function () { if (!done && window[cb]) { delete window[cb]; rej(new Error('انتهت مهلة الاتصال')); } }, 25000);
+    });
+  }
+
+  function normalize(d) {
+    d = d || {};
+    d.contracts = (d.contracts || []).map(function (c) {
+      return Object.assign({}, c, { no: Number(c.no), years: Number(c.years) || 1, annual: Number(c.annual) || 0, contract_value: Number(c.contract_value) || 0 });
+    });
+    d.installments = (d.installments || []).map(function (i) {
+      return Object.assign({}, i, { contract: Number(i.contract), seq: Number(i.seq), amount: Number(i.amount) || 0 });
+    });
+    d.payments = (d.payments || []).map(function (p) {
+      return Object.assign({}, p, { contract: Number(p.contract), seq: Number(p.seq), amount: Number(p.amount) || 0 });
+    });
+    return d;
+  }
+
+  function setSync(t, bad) {
+    var el = document.getElementById('sync');
+    if (!el) return;
+    el.textContent = t;
+    el.className = 'sync' + (bad ? ' bad' : '');
+  }
+
+  function load(quiet) {
+    if (!quiet) setSync('جارٍ التحميل');
+    return api('data').then(function (d) {
+      doc = normalize(d);
+      sheetUrl = d.sheetUrl || '';
+      document.getElementById('boot').classList.add('hide');
+      document.getElementById('app').classList.remove('hide');
+      document.getElementById('who').textContent = d.email || '';
+      setSync('محفوظ في الشيت');
+      render();
+    }).catch(function (e) {
+      document.getElementById('boot').innerHTML = '<div style="padding:24px;text-align:center;color:#b3261e">تعذر تحميل البيانات<br><small>' + esc(e.message) + '</small></div>';
+    });
+  }
+
+  function compute() {
+    var t = today();
+    var paidMap = {};
+    doc.payments.forEach(function (p) {
+      var k = p.contract + ':' + p.seq;
+      paidMap[k] = (paidMap[k] || 0) + Number(p.amount || 0);
+    });
+    var byNo = {};
+    doc.contracts.forEach(function (c) {
+      byNo[c.no] = { c: c, total: 0, paid: 0, remaining: 0, late: 0, lateCount: 0, next: null, rows: [] };
+    });
+    var all = [];
+    doc.installments.forEach(function (i) {
+      var rec = byNo[i.contract];
+      if (!rec) return;
+      var paid = paidMap[i.contract + ':' + i.seq] || 0;
+      var due = new Date(i.due + 'T00:00:00');
+      if (isNaN(due.getTime())) return;
+      var st = paid >= i.amount - 0.5 ? 'paid' : (due < t ? 'late' : (paid > 0 ? 'partial' : 'due'));
+      var row = { i: i, paid: paid, due: due, st: st };
+      rec.rows.push(row);
+      all.push(row);
+      rec.total += i.amount;
+      rec.paid += Math.min(paid, i.amount);
+      rec.remaining += Math.max(0, i.amount - paid);
+      if (st === 'late') { rec.late += Math.max(0, i.amount - paid); rec.lateCount++; }
+      if (st !== 'paid' && (!rec.next || due < rec.next.due)) rec.next = { due: due, amount: Math.max(0, i.amount - paid) };
+    });
+    Object.keys(byNo).forEach(function (k) { byNo[k].rows.sort(function (a, b) { return a.i.seq - b.i.seq; }); });
+    var contracts = doc.contracts.slice().sort(function (a, b) { return a.no - b.no; });
+    var annualTotal = contracts.reduce(function (s, c) { return s + (c.annual || 0); }, 0);
+    var totalDue = all.reduce(function (s, r) { return s + r.i.amount; }, 0);
+    var totalPaid = all.reduce(function (s, r) { return s + Math.min(r.paid, r.i.amount); }, 0);
+    var lateContracts = Object.keys(byNo).map(function (k) { return byNo[k]; })
+      .filter(function (r) { return r.late > 0.5; }).sort(function (a, b) { return b.late - a.late; });
+    var totalLate = lateContracts.reduce(function (s, r) { return s + r.late; }, 0);
+    var soon = all.filter(function (r) { return r.st !== 'paid' && r.due >= t && days(r.due, t) <= 30; })
+      .sort(function (a, b) { return a.due - b.due; });
+    var thisMonth = todayISO().slice(0, 7);
+    var collectedThisMonth = doc.payments.filter(function (p) { return (p.date || '').slice(0, 7) === thisMonth; })
+      .reduce(function (s, p) { return s + Number(p.amount || 0); }, 0);
+    var dueThisMonth = all.filter(function (r) { return r.i.due.slice(0, 7) === thisMonth; })
+      .reduce(function (s, r) { return s + r.i.amount; }, 0);
+    return { byNo: byNo, contracts: contracts, all: all, annualTotal: annualTotal, totalDue: totalDue, totalPaid: totalPaid, totalLate: totalLate, lateContracts: lateContracts, soon: soon, collectedThisMonth: collectedThisMonth, dueThisMonth: dueThisMonth, paidMap: paidMap };
+  }
+
+  function view() { return document.getElementById('view'); }
+
+  function statusTag(c, rec) {
+    var t = today();
+    var start = new Date(c.start + 'T00:00:00');
+    var end = c.end ? new Date(c.end + 'T00:00:00') : null;
+    if (start > t) return '<span class="tag info">لم يبدأ</span>';
+    if (end && end < t) return '<span class="tag mut">منتهي</span>';
+    if (rec && rec.lateCount) return '<span class="tag bad">متأخر</span>';
+    return '<span class="tag ok">ساري</span>';
+  }
+
+  function renderHome() {
+    var m = compute();
+    var rowsSoon = m.soon.slice(0, 5).map(function (r) {
+      var c = doc.contracts.filter(function (x) { return x.no === r.i.contract; })[0] || { brand: '—' };
+      return '<div class="row" data-goto="c:' + r.i.contract + '"><div><div class="t1">' + esc(c.brand) + '</div><div class="t2">قسط ' + r.i.seq + ' · ' + fdate(r.i.due) + '</div></div><div class="amt">' + money(r.i.amount - r.paid) + '</div></div>';
+    }).join('') || '<div class="empty">مفيش استحقاقات خلال 30 يوم.</div>';
+    var rowsLate = m.lateContracts.slice(0, 5).map(function (rec) {
+      return '<div class="row" data-goto="c:' + rec.c.no + '"><div><div class="t1">' + esc(rec.c.brand) + '</div><div class="t2">' + rec.lateCount + ' قسط متأخر</div></div><div class="amt" style="color:var(--bad)">' + money(rec.late) + '</div></div>';
+    }).join('') || '<div class="empty">مفيش متأخرات 🎉</div>';
+    view().innerHTML =
+      '<div class="kpis">' +
+      '<div class="kpi"><div class="l">إجمالي الإيجار السنوي</div><div class="v">' + money0(m.annualTotal) + '</div></div>' +
+      '<div class="kpi bad"><div class="l">إجمالي المتأخرات</div><div class="v">' + money0(m.totalLate) + '</div></div>' +
+      '<div class="kpi ok"><div class="l">محصل هذا الشهر</div><div class="v">' + money0(m.collectedThisMonth) + '</div></div>' +
+      '<div class="kpi"><div class="l">العقود · نسبة التحصيل</div><div class="v">' + m.contracts.length + ' · ' + Math.round(m.totalPaid / (m.totalDue || 1) * 100) + '%</div></div>' +
+      '</div>' +
+      '<div class="card"><h3>استحقاقات خلال 30 يوم <button class="more" data-goto="pay">سجّل سداد</button></h3>' + rowsSoon + '</div>' +
+      '<div class="card"><h3>أكبر المتأخرات <button class="more" data-goto="tab:arrears">الكل</button></h3>' + rowsLate + '</div>' +
+      '<div class="card"><h3>إدارة</h3>' +
+      '<div class="row" data-act="refresh"><div><div class="t1">تحديث البيانات</div><div class="t2">لو عدّلت في الشيت بنفسك</div></div><div>↻</div></div>' +
+      '<div class="row" data-act="open-sheet"><div><div class="t1">فتح الشيت</div><div class="t2">كل البيانات في شيت جوجل تقدر تعدله</div></div><div>↗</div></div>' +
+      '<div class="row" data-act="add-contract"><div><div class="t1">إضافة عقد جديد</div><div class="t2">يولّد جدول الأقساط تلقائيًا</div></div><div>＋</div></div>' +
+      '</div>' +
+      '<div class="footer-note">البيانات في شيت جوجل على حسابك — التطبيق يقرأ ويكتب فيه مباشرة.</div>';
+  }
+
+  function renderContracts() {
+    var m = compute();
+    var q = searchQ.trim().toLowerCase();
+    var list = doc.contracts.filter(function (c) {
+      return !q || (c.brand + ' ' + c.company + ' ' + (c.owner || '')).toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return a.no - b.no; });
+    var cards = list.map(function (c) {
+      var rec = m.byNo[c.no] || { total: 0, paid: 0 };
+      var pct = rec.total ? Math.round(rec.paid / rec.total * 100) : 0;
+      var next = rec.next ? 'التالي: ' + fdate(dISO(rec.next.due)) : 'مفيش أقساط مستحقة';
+      return '<div class="cc" data-goto="c:' + c.no + '">' +
+        '<div class="h"><div><div class="n">' + esc(c.brand) + '</div><div class="u">' + esc(c.company) + (c.owner ? ' · ' + esc(c.owner) : '') + '</div></div>' + statusTag(c, rec) + '</div>' +
+        '<div class="g"><span>' + freqAr(freqKey(c.freq_ar)) + ' · ' + money0(c.annual) + '/سنة</span><span>' + next + '</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="g"><span>مسدد ' + money0(rec.paid) + ' من ' + money0(rec.total) + '</span><span>' + pct + '%</span></div></div>';
+    }).join('') || '<div class="empty">لا توجد عقود مطابقة.</div>';
+    view().innerHTML = '<input class="search" id="q" placeholder="ابحث باسم المستأجر أو الشركة" value="' + esc(searchQ) + '">' + cards;
+    var inp = document.getElementById('q');
+    inp.addEventListener('input', function (e) {
+      searchQ = e.target.value;
+      var pos = e.target.selectionStart;
+      renderContracts();
+      var n = document.getElementById('q');
+      n.focus();
+      try { n.setSelectionRange(pos, pos); } catch (err) { }
+    });
+  }
+
+  function renderArrears() {
+    var m = compute();
+    var blocks = m.lateContracts.map(function (rec) {
+      var rows = rec.rows.filter(function (r) { return r.st === 'late'; }).map(function (r) {
+        return '<tr class="late"><td>' + r.i.seq + '</td><td>' + fdate(r.i.due) + '</td><td class="num">' + money(r.i.amount - r.paid) + '</td><td>' + days(today(), r.due) + ' يوم</td></tr>';
+      }).join('');
+      return '<div class="card"><h3>' + esc(rec.c.brand) + ' <span class="tag bad">' + money0(rec.late) + '</span></h3>' +
+        '<div class="t2" style="font-size:12px;color:var(--muted);margin-bottom:6px">' + esc(rec.c.company) + '</div>' +
+        '<table><thead><tr><th>قسط</th><th>الاستحقاق</th><th class="num">المتأخر</th><th>التأخير</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div style="margin-top:10px"><button class="btn small" data-pay="' + rec.c.no + '">تسجيل سداد</button></div></div>';
+    }).join('');
+    view().innerHTML = '<div class="kpis"><div class="kpi bad"><div class="l">إجمالي المتأخرات</div><div class="v">' + money0(m.totalLate) + '</div></div>' +
+      '<div class="kpi"><div class="l">عقود متأخرة</div><div class="v">' + m.lateContracts.length + '</div></div></div>' +
+      (blocks || '<div class="card"><div class="empty">مفيش متأخرات 🎉</div></div>');
+  }
+
+  function renderPay() {
+    var m = compute();
+    var months = {};
+    doc.payments.forEach(function (p) {
+      var k = (p.date || '').slice(0, 7) || 'غير محدد';
+      if (!months[k]) months[k] = { total: 0, items: [] };
+      months[k].total += Number(p.amount || 0);
+      months[k].items.push(p);
+    });
+    var keys = Object.keys(months).sort().reverse();
+    var blocks = keys.map(function (k) {
+      var items = months[k].items.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); }).map(function (p) {
+        var c = doc.contracts.filter(function (x) { return x.no === p.contract; })[0];
+        return '<div class="row"><div><div class="t1">' + esc(c ? c.brand : 'عقد ' + p.contract) + ' — قسط ' + p.seq + '</div>' +
+          '<div class="t2">' + fdate(p.date) + (p.method ? ' · ' + esc(p.method) : '') + (p.note ? ' · ' + esc(p.note) : '') + '</div></div>' +
+          '<div style="display:flex;align-items:center;gap:8px"><span class="amt">' + money(p.amount) + '</span>' +
+          '<button class="btn small danger" data-delpay="' + esc(p.id) + '">حذف</button></div></div>';
+      }).join('');
+      return '<div class="card"><h3>' + k + ' <span class="tag ok">' + money0(months[k].total) + '</span></h3>' + items + '</div>';
+    }).join('');
+    view().innerHTML = '<button class="btn" data-pay="0" style="margin-bottom:12px">＋ تسجيل سداد جديد</button>' +
+      '<div class="kpis"><div class="kpi ok"><div class="l">محصل هذا الشهر</div><div class="v">' + money0(m.collectedThisMonth) + '</div></div>' +
+      '<div class="kpi"><div class="l">مستحق هذا الشهر</div><div class="v">' + money0(m.dueThisMonth) + '</div></div></div>' +
+      (blocks || '<div class="card"><div class="empty">مفيش سدادات مسجلة بعد.</div></div>');
+  }
+
+  /* ---------- reports ---------- */
+  var rep = { id: null, from: '', to: '', tenant: null, year: new Date().getFullYear(), month: todayISO().slice(0, 7) };
+
+  function repDefs() {
+    return [
+      ['r1', 'الاستحقاقات', 'الأقساط المستحقة في فترة محددة لكل مستأجر'],
+      ['r2', 'المتأخرات', 'المتأخرون فقط بالأيام والمبالغ، الأسوأ أولاً'],
+      ['r3', 'تحصيلات الشهر', 'المحصل في شهر معين مع إجمالي جاري'],
+      ['r4', 'كشف حساب مستأجر', 'تاريخ مستأجر واحد: مستحق، مسدد، متبقي'],
+      ['r5', 'إجماليات سنوية', 'المستحق والمحصل لكل سنة ولكل شهر'],
+      ['r6', 'إشغال الوحدات', 'المشغول والفاضي وقيمة إيجار كل منهما'],
+      ['r7', 'تقرير العقود', 'كل عقد: البداية والنهاية والإيجار والدورية وأقرب استحقاق']
+    ];
+  }
+
+  function renderReports() {
+    if (rep.id) { renderReport(); return; }
+    view().innerHTML = '<div class="card"><h3>التقارير</h3><div class="hint">اختر تقرير — كل تقرير له فترة وزر تصدير.</div></div>' +
+      repDefs().map(function (it) {
+        return '<div class="cc" data-rep="' + it[0] + '"><div class="h">' +
+          '<div><div class="n">' + it[1] + '</div><div class="u">' + it[2] + '</div></div><div style="color:var(--muted)">›</div></div></div>';
+      }).join('');
+  }
+
+  function repShell(title, controls, bodyHtml, exportRows, note) {
+    view().innerHTML =
+      '<div style="margin-bottom:10px"><button class="btn small ghost" data-repback="1">‹ كل التقارير</button></div>' +
+      '<div class="card noprint"><h3>' + esc(title) + '</h3>' + controls + '</div>' +
+      '<div class="card"><div style="overflow-x:auto">' + bodyHtml + '</div>' +
+      (note ? '<div class="hint" style="margin-top:8px">' + esc(note) + '</div>' : '') +
+      '<div style="display:flex;gap:8px;margin-top:12px" class="noprint">' +
+      '<button class="btn small" id="xlsBtn">تصدير Excel</button>' +
+      '<button class="btn small ghost" id="pdfBtn">طباعة / PDF</button></div>' +
+      '<div class="hint" id="xlsOut" style="margin-top:8px"></div></div>';
+    window.__repTitle = title;
+    window.__repRows = exportRows || [];
+    var xb = document.getElementById('xlsBtn');
+    if (xb) xb.addEventListener('click', function () {
+      if (busy) return; busy = true;
+      xb.textContent = 'جارٍ التصدير…';
+      api('export', { title: window.__repTitle, rows: window.__repRows }).then(function (url) {
+        busy = false; xb.textContent = 'تصدير Excel';
+        var box = document.getElementById('xlsOut');
+        if (box) box.innerHTML = 'الملف جاهز: <a href="' + url + '" target="_blank" style="font-weight:700">افتح ملف Excel</a>';
+      }).catch(function (e) {
+        busy = false; xb.textContent = 'تصدير Excel';
+        var box = document.getElementById('xlsOut');
+        if (box) box.textContent = 'تعذر التصدير: ' + e.message;
+      });
+    });
+    var pb = document.getElementById('pdfBtn');
+    if (pb) pb.addEventListener('click', function () { window.print(); });
+  }
+
+  function rangeControls() {
+    return '<div class="two"><div class="field"><label>من تاريخ</label><input id="r-from" type="date" value="' + rep.from + '"></div>' +
+      '<div class="field"><label>إلى تاريخ</label><input id="r-to" type="date" value="' + rep.to + '"></div></div>' +
+      '<button class="btn small" id="r-apply">تحديث التقرير</button>';
+  }
+
+  function inRange(d) { return d >= rep.from && d <= rep.to; }
+
+  function renderReport() {
+    var m = compute();
+    var t = today();
+    if (rep.id === 'r1') {
+      var rowsX = [['المستأجر', 'القسط', 'تاريخ الاستحقاق', 'المبلغ', 'المتبقي']];
+      var html = '<table><thead><tr><th>المستأجر / القسط</th><th class="num">المبلغ</th><th class="num">المتبقي</th></tr></thead><tbody>';
+      var grand = 0, grandRem = 0, any = false;
+      m.contracts.forEach(function (c) {
+        var rec = m.byNo[c.no];
+        var list = rec.rows.filter(function (r) { return inRange(r.i.due); });
+        if (!list.length) return;
+        any = true;
+        var sub = 0, subRem = 0;
+        html += '<tr><td colspan="3" style="background:#f4f7f6;font-weight:700">' + esc(c.brand) + '</td></tr>';
+        list.forEach(function (r) {
+          var rem = Math.max(0, r.i.amount - r.paid);
+          sub += r.i.amount; subRem += rem;
+          rowsX.push([c.brand, r.i.seq, r.i.due, r.i.amount, rem]);
+          html += '<tr><td>قسط ' + r.i.seq + ' · ' + fdate(r.i.due) + '</td><td class="num">' + money(r.i.amount) + '</td><td class="num">' + money(rem) + '</td></tr>';
+        });
+        grand += sub; grandRem += subRem;
+        html += '<tr><td style="font-weight:700">إجمالي ' + esc(c.brand) + '</td><td class="num" style="font-weight:700">' + money(sub) + '</td><td class="num" style="font-weight:700">' + money(subRem) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      if (!any) html = '<div class="empty">لا استحقاقات في الفترة المحددة.</div>';
+      rowsX.push(['الإجمالي', '', '', grand, grandRem]);
+      repShell('الاستحقاقات من ' + fdate(rep.from) + ' إلى ' + fdate(rep.to), rangeControls(), html, rowsX,
+        'الإجمالي: ' + money(grand) + ' — المتبقي: ' + money(grandRem));
+      return;
+    }
+
+    if (rep.id === 'r2') {
+      var list2 = m.all.filter(function (r) { return r.st !== 'paid' && r.due < t; })
+        .sort(function (a, b) { return a.due - b.due; });
+      var rowsX2 = [['المستأجر', 'القسط', 'الاستحقاق', 'أيام التأخير', 'المتبقي']];
+      var h2 = '<table><thead><tr><th>المستأجر</th><th>الاستحقاق</th><th>التأخير</th><th class="num">المتبقي</th></tr></thead><tbody>';
+      var tot2 = 0;
+      list2.forEach(function (r) {
+        var c = doc.contracts.filter(function (x) { return x.no === r.i.contract; })[0] || { brand: '—' };
+        var rem = Math.max(0, r.i.amount - r.paid);
+        tot2 += rem;
+        rowsX2.push([c.brand, r.i.seq, r.i.due, days(t, r.due), rem]);
+        h2 += '<tr class="late"><td>' + esc(c.brand) + '</td><td>' + fdate(r.i.due) + '</td><td>' + days(t, r.due) + ' يوم</td><td class="num">' + money(rem) + '</td></tr>';
+      });
+      h2 += '</tbody></table>';
+      if (!list2.length) h2 = '<div class="empty">مفيش متأخرات 🎉</div>';
+      rowsX2.push(['الإجمالي', '', '', '', tot2]);
+      repShell('المتأخرات حتى ' + fdate(todayISO()), '<div class="hint">مرتبة من الأقدم للأحدث. عدد الأقساط المتأخرة: ' + list2.length + '</div>', h2, rowsX2, 'إجمالي المتأخرات: ' + money(tot2));
+      return;
+    }
+
+    if (rep.id === 'r3') {
+      var ctrl3 = '<div class="field"><label>الشهر</label><input id="r-month" type="month" value="' + rep.month + '"></div><button class="btn small" id="r-apply">تحديث التقرير</button>';
+      var pays = doc.payments.filter(function (p) { return (p.date || '').slice(0, 7) === rep.month; })
+        .sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
+      var rowsX3 = [['التاريخ', 'المستأجر', 'القسط', 'المبلغ', 'الإجمالي الجاري']];
+      var h3 = '<table><thead><tr><th>التاريخ</th><th>المستأجر</th><th class="num">المبلغ</th><th class="num">جاري</th></tr></thead><tbody>';
+      var run = 0;
+      var per = {};
+      pays.forEach(function (p) {
+        var c = doc.contracts.filter(function (x) { return x.no === p.contract; })[0] || { brand: '—' };
+        run += p.amount;
+        per[c.brand] = (per[c.brand] || 0) + p.amount;
+        rowsX3.push([p.date, c.brand, p.seq, p.amount, run]);
+        h3 += '<tr><td>' + fdate(p.date) + '</td><td>' + esc(c.brand) + ' <span class="tag mut">قسط ' + p.seq + '</span></td><td class="num">' + money(p.amount) + '</td><td class="num">' + money(run) + '</td></tr>';
+      });
+      h3 += '</tbody></table>';
+      if (!pays.length) h3 = '<div class="empty">مفيش تحصيلات في الشهر ده.</div>';
+      var perHtml = Object.keys(per).map(function (k) { return k + ': ' + money(per[k]); }).join(' · ');
+      repShell('تحصيلات شهر ' + rep.month, ctrl3, h3, rowsX3, 'الإجمالي: ' + money(run) + (perHtml ? ' — لكل مستأجر: ' + perHtml : ''));
+      return;
+    }
+
+    if (rep.id === 'r4') {
+      var opts = doc.contracts.slice().sort(function (a, b) { return a.no - b.no; }).map(function (c) {
+        return '<option value="' + c.no + '"' + (String(c.no) === String(rep.tenant) ? ' selected' : '') + '>' + esc(c.brand) + ' — ' + esc(c.company) + '</option>';
+      }).join('');
+      var ctrl4 = '<div class="field"><label>المستأجر</label><select id="r-tenant">' + opts + '</select></div><button class="btn small" id="r-apply">تحديث التقرير</button>';
+      var c4 = doc.contracts.filter(function (x) { return String(x.no) === String(rep.tenant); })[0];
+      if (!c4 && doc.contracts.length) { c4 = doc.contracts[0]; rep.tenant = c4.no; }
+      var h4 = '', rowsX4 = [['القسط', 'الاستحقاق', 'المبلغ', 'المسدد', 'المتبقي', 'الحالة']];
+      if (c4) {
+        var rec4 = m.byNo[c4.no];
+        var tot4 = 0, paid4 = 0, rem4 = 0, late4 = 0;
+        h4 = '<table><thead><tr><th>#</th><th>الاستحقاق</th><th class="num">المبلغ</th><th class="num">المسدد</th><th class="num">المتبقي</th></tr></thead><tbody>';
+        rec4.rows.forEach(function (r) {
+          var rem = Math.max(0, r.i.amount - r.paid);
+          tot4 += r.i.amount; paid4 += Math.min(r.paid, r.i.amount); rem4 += rem;
+          if (r.st === 'late') late4 += rem;
+          var stt = r.st === 'paid' ? 'مسدد' : r.st === 'late' ? 'متأخر' : r.st === 'partial' ? 'جزئي' : 'غير مسدد';
+          rowsX4.push([r.i.seq, r.i.due, r.i.amount, r.paid, rem, stt]);
+          h4 += '<tr class="' + (r.st === 'paid' ? 'paid' : r.st === 'late' ? 'late' : '') + '"><td>' + r.i.seq + '</td><td>' + fdate(r.i.due) + '</td><td class="num">' + money(r.i.amount) + '</td><td class="num">' + money(r.paid) + '</td><td class="num">' + money(rem) + '</td></tr>';
+        });
+        h4 += '</tbody></table>';
+        rowsX4.push(['الإجمالي', '', tot4, paid4, rem4, '']);
+      }
+      repShell('كشف حساب: ' + (c4 ? c4.brand : '—'), ctrl4, h4, rowsX4,
+        c4 ? ('الإجمالي: ' + money(tot4) + ' — المسدد: ' + money(paid4) + ' — المتبقي: ' + money(rem4) + ' — المتأخر: ' + money(late4)) : '');
+      return;
+    }
+
+    if (rep.id === 'r5') {
+      var ctrl5 = '<div class="field"><label>السنة</label><input id="r-year" type="number" min="2020" max="2060" value="' + rep.year + '"></div><button class="btn small" id="r-apply">تحديث التقرير</button>';
+      var rowsX5 = [['السنة', 'الشهر', 'المستحق', 'المحصل', 'الفرق']];
+      var h5 = '<table><thead><tr><th>الشهر</th><th class="num">المستحق</th><th class="num">المحصل</th><th class="num">الفرق</th></tr></thead><tbody>';
+      var yDue = 0, yPaid = 0;
+      for (var mo = 1; mo <= 12; mo++) {
+        var key = rep.year + '-' + pad2(mo);
+        var d1 = m.all.filter(function (r) { return r.i.due.slice(0, 7) === key; }).reduce(function (s, r) { return s + r.i.amount; }, 0);
+        var p1 = doc.payments.filter(function (p) { return (p.date || '').slice(0, 7) === key; }).reduce(function (s, p) { return s + p.amount; }, 0);
+        yDue += d1; yPaid += p1;
+        if (!d1 && !p1) continue;
+        rowsX5.push([rep.year, key, d1, p1, d1 - p1]);
+        h5 += '<tr><td>' + key + '</td><td class="num">' + money(d1) + '</td><td class="num">' + money(p1) + '</td><td class="num">' + money(d1 - p1) + '</td></tr>';
+      }
+      h5 += '</tbody></table>';
+      var years = {};
+      m.all.forEach(function (r) { var y = r.i.due.slice(0, 4); years[y] = years[y] || { due: 0, paid: 0 }; years[y].due += r.i.amount; });
+      doc.payments.forEach(function (p) { var y = (p.date || '').slice(0, 4); if (!y) return; years[y] = years[y] || { due: 0, paid: 0 }; years[y].paid += p.amount; });
+      var h5b = '<table style="margin-top:12px"><thead><tr><th>السنة</th><th class="num">المستحق</th><th class="num">المحصل</th></tr></thead><tbody>' +
+        Object.keys(years).sort().map(function (y) {
+          rowsX5.push(['سنوي ' + y, '', years[y].due, years[y].paid, years[y].due - years[y].paid]);
+          return '<tr><td>' + y + '</td><td class="num">' + money(years[y].due) + '</td><td class="num">' + money(years[y].paid) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      repShell('إجماليات سنة ' + rep.year, ctrl5, h5 + h5b, rowsX5, 'مستحق السنة: ' + money(yDue) + ' — محصل السنة: ' + money(yPaid));
+      return;
+    }
+
+    if (rep.id === 'r6') {
+      var occ = [], vac = [], soon = [];
+      m.contracts.forEach(function (c) {
+        var st = new Date(c.start + 'T00:00:00');
+        var en = c.end ? new Date(c.end + 'T00:00:00') : null;
+        if (st > t) soon.push(c);
+        else if (en && en < t) vac.push(c);
+        else occ.push(c);
+      });
+      var sum = function (arr) { return arr.reduce(function (s, c) { return s + c.annual; }, 0); };
+      var rowsX6 = [['الحالة', 'المستأجر', 'النشاط', 'الإيجار السنوي', 'البداية', 'النهاية']];
+      var h6 = '<div class="kpis"><div class="kpi ok"><div class="l">وحدات مشغولة</div><div class="v">' + occ.length + '</div></div>' +
+        '<div class="kpi bad"><div class="l">وحدات فاضية</div><div class="v">' + vac.length + '</div></div>' +
+        '<div class="kpi"><div class="l">إيجار المشغول/سنة</div><div class="v">' + money0(sum(occ)) + '</div></div>' +
+        '<div class="kpi warn"><div class="l">إيجار الفاضي/سنة</div><div class="v">' + money0(sum(vac)) + '</div></div></div>';
+      [['مشغول', occ], ['فاضي', vac], ['لم يبدأ', soon]].forEach(function (grp) {
+        if (!grp[1].length) return;
+        h6 += '<table style="margin-top:10px"><thead><tr><th>' + grp[0] + '</th><th class="num">سنوي</th><th>حتى</th></tr></thead><tbody>';
+        grp[1].forEach(function (c) {
+          rowsX6.push([grp[0], c.brand, c.company, c.annual, c.start, c.end]);
+          h6 += '<tr><td>' + esc(c.brand) + '</td><td class="num">' + money0(c.annual) + '</td><td>' + fdate(c.end) + '</td></tr>';
+        });
+        h6 += '</tbody></table>';
+      });
+      repShell('إشغال الوحدات', '<div class="hint">الوحدة = عقد. المشغول: بدأ ولم ينته. الفاضي: انتهى.</div>', h6, rowsX6, '');
+      return;
+    }
+
+    if (rep.id === 'r7') {
+      var rowsX7 = [['رقم', 'المستأجر', 'الشركة', 'البداية', 'النهاية', 'الإيجار السنوي', 'الدورية', 'أقرب استحقاق']];
+      var h7 = '<table><thead><tr><th>المستأجر</th><th>البداية</th><th>النهاية</th><th class="num">سنوي</th><th>التالي</th></tr></thead><tbody>';
+      m.contracts.forEach(function (c) {
+        var rec = m.byNo[c.no];
+        var next = rec.next ? fdate(dISO(rec.next.due)) : '—';
+        rowsX7.push([c.no, c.brand, c.company, c.start, c.end, c.annual, c.freq_ar, next]);
+        h7 += '<tr><td>' + esc(c.brand) + '</td><td>' + fdate(c.start) + '</td><td>' + fdate(c.end) + '</td><td class="num">' + money0(c.annual) + '</td><td>' + next + '</td></tr>';
+      });
+      h7 += '</tbody></table>';
+      repShell('تقرير العقود', '<div class="hint">' + m.contracts.length + ' عقد</div>', h7, rowsX7, 'إجمالي الإيجار السنوي: ' + money0(m.annualTotal));
+      return;
+    }
+    renderReports();
+  }
+
+  function applyRepControls() {
+    var f = document.getElementById('r-from'), tEl = document.getElementById('r-to');
+    var mo = document.getElementById('r-month'), tn = document.getElementById('r-tenant'), yr = document.getElementById('r-year');
+    if (f) rep.from = f.value;
+    if (tEl) rep.to = tEl.value;
+    if (mo) rep.month = mo.value;
+    if (tn) rep.tenant = tn.value;
+    if (yr) rep.year = Number(yr.value) || rep.year;
+    renderReport();
+  }
+
+  function render() {
+    if (!doc) return;
+    ({ home: renderHome, contracts: renderContracts, arrears: renderArrears, pay: renderPay, reports: renderReports }[tab] || renderHome)();
+    Array.prototype.forEach.call(document.querySelectorAll('nav.tabs button'), function (b) {
+      b.classList.toggle('on', b.dataset.tab === tab);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  /* sheets */
+  function sheetEl() { return document.getElementById('sheet'); }
+  function closeSheet() { sheetEl().innerHTML = ''; }
+  function openSheet(title, html) {
+    sheetEl().innerHTML = '<div class="sheet"><div class="inner"><h3>' + esc(title) + '<button class="x" data-close>✕</button></h3>' + html + '</div></div>';
+  }
+
+  function openContract(no) {
+    var c = doc.contracts.filter(function (x) { return x.no === no; })[0];
+    if (!c) return;
+    var rec = compute().byNo[no];
+    var rows = rec.rows.map(function (r) {
+      var tag = r.st === 'paid' ? '<span class="tag ok">مسدد</span>' : r.st === 'late' ? '<span class="tag bad">متأخر ' + days(today(), r.due) + ' يوم</span>' : r.st === 'partial' ? '<span class="tag warn">جزئي</span>' : '<span class="tag mut">غير مسدد</span>';
+      return '<tr class="' + (r.st === 'paid' ? 'paid' : r.st === 'late' ? 'late' : '') + '"><td>' + r.i.seq + '</td><td>' + fdate(r.i.due) + '</td><td class="num">' + money(r.i.amount) + '</td><td>' + tag + '</td><td>' +
+        (r.st === 'paid' ? '' : '<button class="btn small" data-payrow="' + no + ':' + r.i.seq + '">سداد</button>') + '</td></tr>';
+    }).join('');
+    openSheet(c.brand,
+      '<div class="pill">' + esc(c.company) + '</div>' +
+      '<div class="two" style="margin-bottom:10px">' +
+      '<div><div class="hint">المالك</div><div>' + esc(c.owner || '—') + '</div></div>' +
+      '<div><div class="hint">الدورية</div><div>' + freqAr(freqKey(c.freq_ar)) + '</div></div>' +
+      '<div><div class="hint">البداية</div><div>' + fdate(c.start) + '</div></div>' +
+      '<div><div class="hint">النهاية</div><div>' + fdate(c.end) + '</div></div>' +
+      '<div><div class="hint">الإيجار السنوي</div><div>' + money0(c.annual) + '</div></div>' +
+      '<div><div class="hint">قيمة العقد</div><div>' + money0(c.contract_value) + '</div></div></div>' +
+      (c.note ? '<div class="hint" style="color:var(--warn);margin-bottom:8px">' + esc(c.note) + '</div>' : '') +
+      '<div class="hint" style="margin-bottom:6px">مسدد ' + money0(rec.paid) + ' · متبقي ' + money0(rec.remaining) + ' · متأخر ' + money0(rec.late) + '</div>' +
+      '<table><thead><tr><th>#</th><th>الاستحقاق</th><th class="num">المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn small" data-pay="' + no + '">تسجيل سداد</button>' +
+      '<button class="btn small ghost" data-editc="' + no + '">تعديل</button>' +
+      '<button class="btn small danger" data-delc="' + no + '">حذف</button></div>');
+  }
+
+  function openPayment(contractNo, seq) {
+    var m = compute();
+    var unpaid = doc.installments.filter(function (i) {
+      return (m.paidMap[i.contract + ':' + i.seq] || 0) < i.amount - 0.5;
+    }).sort(function (a, b) { return a.due.localeCompare(b.due); });
+    var cOpts = doc.contracts.slice().sort(function (a, b) { return a.no - b.no; }).map(function (c) {
+      return '<option value="' + c.no + '"' + (String(c.no) === String(contractNo) ? ' selected' : '') + '>' + esc(c.brand) + ' — ' + esc(c.company) + '</option>';
+    }).join('');
+    openSheet('تسجيل سداد',
+      '<div class="field"><label>العقد</label><select id="p-contract">' + cOpts + '</select></div>' +
+      '<div class="field"><label>القسط</label><select id="p-seq"></select></div>' +
+      '<div class="two"><div class="field"><label>المبلغ</label><input id="p-amt" type="number" step="0.01" inputmode="decimal"></div>' +
+      '<div class="field"><label>التاريخ</label><input id="p-date" type="date" value="' + todayISO() + '"></div></div>' +
+      '<div class="field"><label>طريقة الدفع</label><select id="p-method"><option>تحويل بنكي</option><option>نقدي</option><option>شيك</option><option>محفظة إلكترونية</option></select></div>' +
+      '<div class="field"><label>ملاحظة (اختياري)</label><input id="p-note" placeholder="رقم الإيصال أو أي تفصيل"></div>' +
+      '<button class="btn" id="p-save">حفظ السداد</button>');
+
+    function fillSeqs() {
+      var cno = document.getElementById('p-contract').value;
+      var opts = unpaid.filter(function (i) { return String(i.contract) === String(cno); }).map(function (i) {
+        var paid = m.paidMap[i.contract + ':' + i.seq] || 0;
+        return '<option value="' + i.seq + '" data-rem="' + (i.amount - paid).toFixed(2) + '">قسط ' + i.seq + ' — ' + fdate(i.due) + ' — متبقي ' + money(i.amount - paid) + '</option>';
+      }).join('') || '<option value="">لا يوجد أقساط غير مسددة</option>';
+      document.getElementById('p-seq').innerHTML = opts;
+      var sel = document.getElementById('p-seq');
+      if (seq && String(cno) === String(contractNo)) sel.value = String(seq);
+      var rem = sel.selectedOptions[0] ? sel.selectedOptions[0].dataset.rem : '';
+      if (rem) document.getElementById('p-amt').value = rem;
+    }
+    fillSeqs();
+    document.getElementById('p-contract').addEventListener('change', fillSeqs);
+    document.getElementById('p-seq').addEventListener('change', function () {
+      var sel = document.getElementById('p-seq');
+      var rem = sel.selectedOptions[0] ? sel.selectedOptions[0].dataset.rem : '';
+      if (rem) document.getElementById('p-amt').value = rem;
+    });
+    document.getElementById('p-save').addEventListener('click', function () {
+      if (busy) return;
+      var cno = Number(document.getElementById('p-contract').value);
+      var sq = Number(document.getElementById('p-seq').value);
+      var amt = Number(document.getElementById('p-amt').value);
+      if (!cno || !sq || !(amt > 0)) { alert('اختر العقد والقسط واكتب مبلغ صحيح'); return; }
+      busy = true;
+      setSync('جارٍ الحفظ…');
+      api('pay', {
+        contract: cno, seq: sq, date: document.getElementById('p-date').value || todayISO(),
+        amount: amt, method: document.getElementById('p-method').value, note: document.getElementById('p-note').value.trim()
+      }).then(function () { busy = false; closeSheet(); return load(true); })
+        .catch(function (e) { busy = false; setSync('تعذر الحفظ', true); alert('تعذر الحفظ: ' + e.message); });
+    });
+  }
+
+  function openAddContract() {
+    openSheet('إضافة عقد',
+      '<div class="field"><label>اسم المستأجر / النشاط</label><input id="c-brand" placeholder="مثال: كافي كوز"></div>' +
+      '<div class="field"><label>الشركة / الاسم القانوني</label><input id="c-company"></div>' +
+      '<div class="field"><label>المالك</label><input id="c-owner"></div>' +
+      '<div class="two"><div class="field"><label>بداية العقد</label><input id="c-start" type="date" value="' + todayISO() + '"></div>' +
+      '<div class="field"><label>المدة (سنوات)</label><input id="c-years" type="number" min="1" max="30" value="1"></div></div>' +
+      '<div class="two"><div class="field"><label>الإيجار السنوي</label><input id="c-annual" type="number" step="0.01" inputmode="decimal"></div>' +
+      '<div class="field"><label>الدورية</label><select id="c-freq"><option value="monthly">شهري</option><option value="semi">نصف سنوي</option><option value="annual">سنوي</option></select></div></div>' +
+      '<button class="btn" id="c-save">حفظ العقد وتوليد الأقساط</button>');
+    document.getElementById('c-save').addEventListener('click', function () {
+      if (busy) return;
+      var brand = document.getElementById('c-brand').value.trim();
+      var annual = Number(document.getElementById('c-annual').value);
+      var years = Number(document.getElementById('c-years').value) || 1;
+      var start = document.getElementById('c-start').value;
+      var freq = document.getElementById('c-freq').value;
+      if (!brand || !(annual > 0) || !start) { alert('اكتب الاسم والإيجار السنوي وتاريخ البداية'); return; }
+      var no = Math.max.apply(null, doc.contracts.map(function (c) { return c.no; }).concat([0])) + 1;
+      var st = new Date(start + 'T00:00:00');
+      var count = perYear(freq) * years;
+      var amount = Math.round(annual / perYear(freq) * 100) / 100;
+      var insts = [];
+      for (var i = 0; i < count; i++) {
+        insts.push({ contract: no, seq: i + 1, due: dISO(addMonths(st, i * stepMonths(freq))), amount: amount });
+      }
+      var end = dISO(new Date(addMonths(st, count * stepMonths(freq)).getTime() - 86400000));
+      busy = true;
+      setSync('جارٍ الحفظ…');
+      api('addcontract', { c: {
+        no: no, brand: brand, company: document.getElementById('c-company').value.trim(),
+        owner: document.getElementById('c-owner').value.trim(), freq_ar: freqAr(freq), years: years,
+        start: start, end: end, annual: annual, contract_value: Math.round(annual * years * 100) / 100,
+        status: 'موثق', note: ''
+      }, insts: insts }).then(function () { busy = false; closeSheet(); return load(true); })
+        .catch(function (e) { busy = false; setSync('تعذر الحفظ', true); alert('تعذر الحفظ: ' + e.message); });
+    });
+  }
+
+  function openEditContract(no) {
+    var c = doc.contracts.filter(function (x) { return x.no === no; })[0];
+    if (!c) return;
+    openSheet('تعديل العقد',
+      '<div class="field"><label>اسم المستأجر / النشاط</label><input id="e-brand" value="' + esc(c.brand) + '"></div>' +
+      '<div class="field"><label>الشركة</label><input id="e-company" value="' + esc(c.company) + '"></div>' +
+      '<div class="field"><label>المالك</label><input id="e-owner" value="' + esc(c.owner || '') + '"></div>' +
+      '<div class="field"><label>الإيجار السنوي</label><input id="e-annual" type="number" step="0.01" value="' + c.annual + '"></div>' +
+      '<div class="field"><label>ملاحظة</label><input id="e-note" value="' + esc(c.note || '') + '"></div>' +
+      '<button class="btn" id="e-save">حفظ</button>' +
+      '<p class="hint" style="margin-top:10px">تعديل التواريخ أو المدة نفسها بيتم من الشيت مباشرة.</p>');
+    document.getElementById('e-save').addEventListener('click', function () {
+      if (busy) return;
+      busy = true;
+      setSync('جارٍ الحفظ…');
+      api('editc', { no: no, patch: {
+        brand: document.getElementById('e-brand').value.trim(), company: document.getElementById('e-company').value.trim(),
+        owner: document.getElementById('e-owner').value.trim(), annual: Number(document.getElementById('e-annual').value) || 0,
+        note: document.getElementById('e-note').value.trim()
+      } }).then(function () { busy = false; closeSheet(); return load(true); })
+        .catch(function (e) { busy = false; setSync('تعذر الحفظ', true); alert('تعذر الحفظ: ' + e.message); });
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-goto],[data-act],[data-rep],[data-repback],[data-pay],[data-payrow],[data-delpay],[data-delc],[data-editc],[data-close],nav.tabs button');
+    if (!t) return;
+    if (t.dataset.close !== undefined) { closeSheet(); return; }
+    if (t.tagName === 'BUTTON' && t.dataset.tab) { tab = t.dataset.tab; render(); return; }
+    if (t.dataset.goto) {
+      var g = t.dataset.goto;
+      if (g.indexOf('c:') === 0) openContract(Number(g.slice(2)));
+      else if (g === 'pay') { tab = 'pay'; render(); }
+      else if (g.indexOf('tab:') === 0) { tab = g.slice(4); render(); }
+      return;
+    }
+    if (t.dataset.pay !== undefined) { openPayment(Number(t.dataset.pay) || undefined); return; }
+    if (t.dataset.payrow) { var p = t.dataset.payrow.split(':'); openPayment(Number(p[0]), Number(p[1])); return; }
+    if (t.dataset.editc) { openEditContract(Number(t.dataset.editc)); return; }
+    if (t.dataset.delc) {
+      var n = Number(t.dataset.delc);
+      if (!confirm('حذف العقد وكل أقساطه وسداداتـه؟')) return;
+      busy = true; setSync('جارٍ الحفظ…');
+      api('delc', { no: n }).then(function () { busy = false; closeSheet(); return load(true); })
+        .catch(function (e) { busy = false; setSync('تعذر الحذف', true); alert(e.message); });
+      return;
+    }
+    if (t.dataset.delpay) {
+      if (!confirm('حذف هذا السداد؟')) return;
+      busy = true; setSync('جارٍ الحفظ…');
+      api('delpay', { id: t.dataset.delpay }).then(function () { busy = false; return load(true); })
+        .catch(function (e) { busy = false; setSync('تعذر الحذف', true); alert(e.message); });
+      return;
+    }
+    if (t.dataset.rep) {
+      rep.id = t.dataset.rep;
+      if (!rep.from) { rep.from = new Date().getFullYear() + '-01-01'; rep.to = new Date().getFullYear() + '-12-31'; }
+      renderReport();
+      return;
+    }
+    if (t.dataset.repback) { rep.id = null; render(); return; }
+    if (t.id === 'r-apply') { applyRepControls(); return; }
+    var act = t.dataset.act;
+    if (act === 'refresh') load(true);
+    if (act === 'open-sheet' && sheetUrl) window.open(sheetUrl, '_blank');
+    if (act === 'add-contract') openAddContract();
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
