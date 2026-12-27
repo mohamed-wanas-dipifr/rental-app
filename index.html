@@ -1148,7 +1148,7 @@ tr.late td{background:#fff8f7}
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-goto],[data-act],[data-rep],[data-repback],[data-days],[data-rcp],[data-pay],[data-payrow],[data-delpay],[data-delc],[data-editc],[data-close],nav.tabs button');
+    var t = e.target.closest('[data-goto],[data-act],[data-rep],[data-repback],[data-days],[data-rcp],[data-pay],[data-payrow],[data-delpay],[data-delc],[data-editc],[data-close],#r-apply,nav.tabs button');
     if (!t) return;
     if (t.dataset.close !== undefined) { closeSheet(); return; }
     if (t.tagName === 'BUTTON' && t.dataset.tab) { tab = t.dataset.tab; render(); return; }
