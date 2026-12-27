@@ -334,6 +334,9 @@ tr.late td{background:#fff8f7}
       var c = doc.contracts.filter(function (x) { return x.no === r.i.contract; })[0] || { brand: '—' };
       return '<div class="row" data-goto="c:' + r.i.contract + '"><div><div class="t1">' + esc(c.brand) + '</div><div class="t2">قسط ' + r.i.seq + ' · ' + fdate(r.i.due) + '</div></div><div class="amt">' + money(r.i.amount - r.paid) + '</div></div>';
     }).join('') || '<div class="empty">مفيش استحقاقات خلال 30 يوم.</div>';
+    var yFrom = new Date().getFullYear() + '-01-01', yTo = new Date().getFullYear() + '-12-31';
+    var unpaidY = m.all.filter(function (r) { return r.i.amount - r.paid > 0.5 && r.i.due >= yFrom && r.i.due <= yTo; });
+    var unpaidYSum = unpaidY.reduce(function (x, r) { return x + Math.max(0, r.i.amount - r.paid); }, 0);
     var rowsLate = m.lateContracts.slice(0, 5).map(function (rec) {
       return '<div class="row" data-goto="c:' + rec.c.no + '"><div><div class="t1">' + esc(rec.c.brand) + '</div><div class="t2">' + rec.lateCount + ' قسط متأخر</div></div><div class="amt" style="color:var(--bad)">' + money(rec.late) + '</div></div>';
     }).join('') || '<div class="empty">مفيش متأخرات 🎉</div>';
@@ -346,9 +349,9 @@ tr.late td{background:#fff8f7}
       '<div class="kpi"><div class="l">العقود · نسبة التحصيل</div><div class="v">' + m.contracts.length + ' · ' + Math.round(m.totalPaid / (m.totalDue || 1) * 100) + '%</div></div>' +
       '</div>' +
       '<div class="card" data-rep="r16" style="border-right:4px solid var(--bad)">' +
-      '<div class="row" style="padding:2px 0"><div><div class="t1">الإيجارات غير المسددة</div>' +
-      '<div class="t2">' + m.all.filter(function (r) { return r.i.amount - r.paid > 0.5; }).length + ' قسط — اضغط لعرض التقرير</div></div>' +
-      '<div class="amt" style="color:var(--bad)">' + money0(m.all.reduce(function (x, r) { return x + Math.max(0, r.i.amount - r.paid); }, 0)) + '</div></div></div>' +
+      '<div class="row" style="padding:2px 0"><div><div class="t1">الإيجارات غير المسددة · ' + new Date().getFullYear() + '</div>' +
+      '<div class="t2">' + unpaidY.length + ' قسط غير مسدد — اضغط لعرض التقرير</div></div>' +
+      '<div class="amt" style="color:var(--bad)">' + money0(unpaidYSum) + '</div></div></div>' +
       '<div class="card"><h3>استحقاقات خلال 30 يوم <button class="more" data-goto="pay">سجّل سداد</button></h3>' + rowsSoon + '</div>' +
       '<div class="card"><h3>أكبر المتأخرات <button class="more" data-goto="tab:arrears">الكل</button></h3>' + rowsLate + '</div>' +
       '<div class="card"><h3>إدارة</h3>' +
