@@ -136,11 +136,11 @@ tr.late td{background:#fff8f7}
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  var FREQ = { 'شهري': 'monthly', 'نصف سنوي': 'semi', 'سنوي': 'annual' };
+  var FREQ = { 'شهري': 'monthly', 'ربع سنوي': 'quarterly', 'نصف سنوي': 'semi', 'سنوي': 'annual' };
   function freqKey(ar) { return FREQ[ar] || 'monthly'; }
-  function freqAr(f) { return { monthly: 'شهري', semi: 'نصف سنوي', annual: 'سنوي' }[f] || f; }
-  function perYear(f) { return { monthly: 12, semi: 2, annual: 1 }[f] || 1; }
-  function stepMonths(f) { return { monthly: 1, semi: 6, annual: 12 }[f] || 12; }
+  function freqAr(f) { return { monthly: 'شهري', quarterly: 'ربع سنوي', semi: 'نصف سنوي', annual: 'سنوي' }[f] || f; }
+  function perYear(f) { return { monthly: 12, quarterly: 4, semi: 2, annual: 1 }[f] || 1; }
+  function stepMonths(f) { return { monthly: 1, quarterly: 3, semi: 6, annual: 12 }[f] || 12; }
 
   var SHEET_ID = '1viq02ewWncm8mVj_F1gu7AqpV9-rQCjahgWBdExaUzw';
   var READ_ONLY = false;
@@ -320,6 +320,7 @@ tr.late td{background:#fff8f7}
       return '<div class="row" data-goto="c:' + rec.c.no + '"><div><div class="t1">' + esc(rec.c.brand) + '</div><div class="t2">' + rec.lateCount + ' قسط متأخر</div></div><div class="amt" style="color:var(--bad)">' + money(rec.late) + '</div></div>';
     }).join('') || '<div class="empty">مفيش متأخرات 🎉</div>';
     view().innerHTML =
+      '<button class="btn" data-act="add-contract" style="margin-bottom:12px;padding:14px;font-size:16px">＋ إضافة عقد جديد</button>' +
       '<div class="kpis">' +
       '<div class="kpi"><div class="l">إجمالي الإيجار السنوي</div><div class="v">' + money0(m.annualTotal) + '</div></div>' +
       '<div class="kpi bad"><div class="l">إجمالي المتأخرات</div><div class="v">' + money0(m.totalLate) + '</div></div>' +
@@ -897,7 +898,8 @@ tr.late td{background:#fff8f7}
       '<div><div class="hint">البداية</div><div>' + fdate(c.start) + '</div></div>' +
       '<div><div class="hint">النهاية</div><div>' + fdate(c.end) + '</div></div>' +
       '<div><div class="hint">الإيجار السنوي</div><div>' + money0(c.annual) + '</div></div>' +
-      '<div><div class="hint">قيمة العقد</div><div>' + money0(c.contract_value) + '</div></div></div>' +
+      '<div><div class="hint">قيمة العقد</div><div>' + money0(c.contract_value) + '</div></div>' +
+      (c.deposit ? '<div><div class="hint">التأمين</div><div>' + money0(c.deposit) + '</div></div>' : '') + '</div>' +
       (c.note ? '<div class="hint" style="color:var(--warn);margin-bottom:8px">' + esc(c.note) + '</div>' : '') +
       '<div class="hint" style="margin-bottom:6px">مسدد ' + money0(rec.paid) + ' · متبقي ' + money0(rec.remaining) + ' · متأخر ' + money0(rec.late) + '</div>' +
       '<table><thead><tr><th>#</th><th>الاستحقاق</th><th class="num">المبلغ</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -959,41 +961,94 @@ tr.late td{background:#fff8f7}
   }
 
   function openAddContract() {
-    openSheet('إضافة عقد',
-      '<div class="field"><label>اسم المستأجر / النشاط</label><input id="c-brand" placeholder="مثال: كافي كوز"></div>' +
-      '<div class="field"><label>الشركة / الاسم القانوني</label><input id="c-company"></div>' +
-      '<div class="field"><label>المالك</label><input id="c-owner"></div>' +
-      '<div class="two"><div class="field"><label>بداية العقد</label><input id="c-start" type="date" value="' + todayISO() + '"></div>' +
-      '<div class="field"><label>المدة (سنوات)</label><input id="c-years" type="number" min="1" max="30" value="1"></div></div>' +
-      '<div class="two"><div class="field"><label>الإيجار السنوي</label><input id="c-annual" type="number" step="0.01" inputmode="decimal"></div>' +
-      '<div class="field"><label>الدورية</label><select id="c-freq"><option value="monthly">شهري</option><option value="semi">نصف سنوي</option><option value="annual">سنوي</option></select></div></div>' +
+    openSheet('إضافة عقد جديد',
+      '<div class="field"><label>اسم المستأجر</label><input id="c-company" placeholder="اسم المستأجر أو الشركة"></div>' +
+      '<div class="field"><label>الوحدة / النشاط</label><input id="c-brand" placeholder="مثال: كافي كوز — محل 12"></div>' +
+      '<div class="field"><label>المالك</label><input id="c-owner" placeholder="اختياري"></div>' +
+      '<div class="two">' +
+      '<div class="field"><label>تاريخ البداية</label><input id="c-start" type="date" value="' + todayISO() + '"></div>' +
+      '<div class="field"><label>تاريخ النهاية</label><input id="c-end" type="date"></div>' +
+      '</div>' +
+      '<div class="two">' +
+      '<div class="field"><label>الإيجار السنوي</label><input id="c-annual" type="number" step="0.01" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="field"><label>التأمين (عربون)</label><input id="c-deposit" type="number" step="0.01" inputmode="decimal" placeholder="0"></div>' +
+      '</div>' +
+      '<div class="two">' +
+      '<div class="field"><label>دورية الدفع</label><select id="c-freq">' +
+      '<option value="monthly">شهري</option><option value="quarterly">ربع سنوي</option>' +
+      '<option value="semi">نصف سنوي</option><option value="annual">سنوي</option></select></div>' +
+      '<div class="field"><label>عدد الأقساط</label><input id="c-count" type="number" min="1" max="240" placeholder="تلقائي"></div>' +
+      '</div>' +
+      '<div class="field"><label>ملاحظات</label><input id="c-note" placeholder="اختياري"></div>' +
+      '<div class="hint" id="c-preview" style="margin-bottom:10px"></div>' +
       '<button class="btn" id="c-save">حفظ العقد وتوليد الأقساط</button>');
+
+    function monthsBetween(a, b) {
+      return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+    }
+    function plan() {
+      var freq = document.getElementById('c-freq').value;
+      var startV = document.getElementById('c-start').value;
+      var endV = document.getElementById('c-end').value;
+      var annual = Number(document.getElementById('c-annual').value) || 0;
+      var cnt = Number(document.getElementById('c-count').value) || 0;
+      var st = startV ? new Date(startV + 'T00:00:00') : null;
+      var en = endV ? new Date(endV + 'T00:00:00') : null;
+      if (!cnt) {
+        if (st && en) cnt = Math.max(1, Math.round(monthsBetween(st, en) / stepMonths(freq)) + 1);
+        else cnt = perYear(freq);
+      }
+      var amount = annual ? Math.round(annual / perYear(freq) * 100) / 100 : 0;
+      var endCalc = en;
+      if (st && !en) endCalc = new Date(addMonths(st, cnt * stepMonths(freq)).getTime() - 86400000);
+      return { freq: freq, start: st, end: endCalc, annual: annual, count: cnt, amount: amount };
+    }
+    function preview() {
+      var p = plan();
+      document.getElementById('c-preview').textContent = p.annual ?
+        (p.count + ' قسط × ' + money(p.amount) + ' — ينتهي ' + (p.end ? fdate(dISO(p.end)) : '—')) : '';
+    }
+    ['c-freq', 'c-start', 'c-end', 'c-annual', 'c-count'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', preview);
+      if (el) el.addEventListener('input', preview);
+    });
+    preview();
+
     document.getElementById('c-save').addEventListener('click', function () {
       if (busy) return;
-      var brand = document.getElementById('c-brand').value.trim();
-      var annual = Number(document.getElementById('c-annual').value);
-      var years = Number(document.getElementById('c-years').value) || 1;
-      var start = document.getElementById('c-start').value;
-      var freq = document.getElementById('c-freq').value;
-      if (!brand || !(annual > 0) || !start) { alert('اكتب الاسم والإيجار السنوي وتاريخ البداية'); return; }
+      var p = plan();
+      var company = document.getElementById('c-company').value.trim();
+      var brand = document.getElementById('c-brand').value.trim() || company;
+      var deposit = Number(document.getElementById('c-deposit').value) || 0;
+      var note = document.getElementById('c-note').value.trim();
+      if (!company && !brand) { alert('اكتب اسم المستأجر'); return; }
+      if (!(p.annual > 0)) { alert('اكتب الإيجار السنوي'); return; }
+      if (!p.start) { alert('اختر تاريخ البداية'); return; }
+      if (p.end && p.end < p.start) { alert('تاريخ النهاية قبل البداية'); return; }
       var no = Math.max.apply(null, doc.contracts.map(function (c) { return c.no; }).concat([0])) + 1;
-      var st = new Date(start + 'T00:00:00');
-      var count = perYear(freq) * years;
-      var amount = Math.round(annual / perYear(freq) * 100) / 100;
       var insts = [];
-      for (var i = 0; i < count; i++) {
-        insts.push({ contract: no, seq: i + 1, due: dISO(addMonths(st, i * stepMonths(freq))), amount: amount });
+      for (var i = 0; i < p.count; i++) {
+        insts.push({ contract: no, seq: i + 1, due: dISO(addMonths(p.start, i * stepMonths(p.freq))), amount: p.amount });
       }
-      var end = dISO(new Date(addMonths(st, count * stepMonths(freq)).getTime() - 86400000));
+      var years = Math.round(p.count / perYear(p.freq) * 100) / 100;
       busy = true;
       setSync('جارٍ الحفظ…');
-      api('addcontract', { c: {
-        no: no, brand: brand, company: document.getElementById('c-company').value.trim(),
-        owner: document.getElementById('c-owner').value.trim(), freq_ar: freqAr(freq), years: years,
-        start: start, end: end, annual: annual, contract_value: Math.round(annual * years * 100) / 100,
-        status: 'موثق', note: ''
-      }, insts: insts }).then(function () { busy = false; closeSheet(); return load(true); })
-        .catch(function (e) { busy = false; setSync('تعذر الحفظ', true); alert('تعذر الحفظ: ' + e.message); });
+      api('addcontract', {
+        c: {
+          no: no, brand: brand, company: company,
+          owner: document.getElementById('c-owner').value.trim(),
+          freq_ar: freqAr(p.freq), years: years, start: dISO(p.start),
+          end: dISO(p.end || p.start), annual: p.annual,
+          contract_value: Math.round(p.amount * p.count * 100) / 100,
+          status: 'موثق', note: note, deposit: deposit
+        },
+        insts: insts
+      }).then(function () {
+        busy = false; closeSheet(); tab = 'contracts'; return load(true);
+      }).catch(function (e) {
+        busy = false; setSync('تعذر الحفظ', true); alert('تعذر الحفظ: ' + e.message);
+      });
     });
   }
 
